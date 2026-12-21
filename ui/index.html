@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pl" style="background:#0b1016;color-scheme:dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="session" content="__SESSION__"><title>Eonward Workshop</title>
+<link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+<div class="brand"><img src="/icon.svg" width="36" alt=""><div>EONWARD<small>WORKSHOP</small></div></div>
+<nav id="nav"></nav>
+<div class="grow"></div>
+<button id="profile" data-do="profile"></button>
+<button id="settings" title="Ustawienia projektu" data-do="settings" aria-label="Ustawienia"></button>
+</header>
+<main id="main"><div class="placeholder">Uruchamianie pracowni…</div></main>
+<footer><span class="online">● &nbsp; OFFLINE</span><span id="project"></span><span class="grow"></span><span id="saveState"></span><span>SIM 04740505</span><span>v0.2.0</span></footer>
+<dialog id="modal"></dialog>
+<div id="toast" role="status" hidden></div>
+<input hidden id="upload" type="file" accept=".json">
+</body></html>

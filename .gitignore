@@ -1,0 +1,6 @@
+bin/
+obj/
+out/
+Workspace/
+*.user
+*.log
