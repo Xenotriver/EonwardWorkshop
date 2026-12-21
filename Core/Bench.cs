@@ -12,7 +12,7 @@ public class Fault(string code, string field, string message) : Exception(messag
 
 public static class Data
 {
-    public const string App = "0.2.0";
+    public const string App = "0.2.5";
     public const string SimVersion = "04740505667893b1e7fb7e515b658d12b24b6974";
     public const string Model = "Sim.Hardware@" + SimVersion + "+lab1";
     public static readonly JsonSerializerOptions Json = new()
@@ -190,12 +190,17 @@ public static class Bench
         }
     }
 
-    public static Point[] Series(Blueprint spec,Sweep series,CancellationToken cancel)
+    public static PropertyInfo SeriesProperty(Sweep series)
     {
         var name=series.Field;
         Data.Check(name!=null && Limits.ContainsKey(name) && series.Values is {Length:>0 and <=500},
             "SERIES","values","Wybierz parametr i od 1 do 500 wartości.");
-        var prop=typeof(EngineDesign).GetProperty(name,BindingFlags.IgnoreCase|BindingFlags.Instance|BindingFlags.Public)!;
+        return typeof(EngineDesign).GetProperty(name,BindingFlags.IgnoreCase|BindingFlags.Instance|BindingFlags.Public)!;
+    }
+
+    public static Point[] Series(Blueprint spec,Sweep series,CancellationToken cancel)
+    {
+        var prop=SeriesProperty(series);
         return series.Values.Select(v=>{
             cancel.ThrowIfCancellationRequested();
             var d=spec.Design with {};

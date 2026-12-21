@@ -31,10 +31,10 @@ try
     if(action is "help" or "--help" or "-h")
     {
         Console.WriteLine("""
-        Eonward Workshop 0.2.0 | schema 1 | Sim 04740505
+        Eonward Workshop 0.2.5 | schema 1 | Sim 04740505
         Workshop [serve|init|list|validate|evaluate|draft|profile|switch|release|export|import|
                   quote|produce|reserve|return|mount|unmount|cancel|advance|balance|test|sweep|
-                  trial|replay|restore|catalog|version]
+                  physics|compare|trial|replay|restore|catalog|version]
           --workspace DIR --file INPUT.json --json JSON --id ID --out OUTPUT.json --dry-run
           --units X --mode Instant|Simulation|Creative --seed N --transaction ID
           --hours N --name NAME     serve --no-open
@@ -42,7 +42,8 @@ try
         """);
         return 0;
     }
-    object Catalog()=>new {version=Data.App,model=Data.Model,profiles=new[]{Bench.Early,Bench.Late},
+    object Catalog()=>new {version=Data.App,model=Data.Model,candidate=Physics.Model,taperRatio=Physics.TaperRatio,
+        physicsOptions=new PhysicsOptions(),physicsExample=Physics.Example,profiles=new[]{Bench.Early,Bench.Late},
         presets=EnginePresetCatalogue.All.Select((p,i)=>Bench.Preset(p,Bench.Late) with {Id=(i+1).ToString("x32")}),
         liquids=HardwareCatalogue.LiquidPairs,solids=HardwareCatalogue.SolidPropellants,
         tech=Bench.Technologies,limits=Bench.Limits,grains=Enum.GetNames<GrainGeometry>(),
@@ -52,7 +53,7 @@ try
     {
         object output;
         if(action=="catalog") output=Catalog();
-        else if(action=="version") output=new {app=Data.App,schema=1,model=Data.Model};
+        else if(action=="version") output=new {app=Data.App,schema=1,model=Data.Model,candidate=Physics.Model};
         else
         {
             var raw=Option("file") is string file ? File.ReadAllText(file):Option("json")??"{}";
@@ -97,7 +98,7 @@ try
         http.Response.Headers["X-Content-Type-Options"]="nosniff";
         await next();
     });
-    foreach(var asset in new[]{"index.html","style.css","app.js","drawing.js","icon.svg"})
+    foreach(var asset in new[]{"index.html","style.css","app.js","drawing.js","physics.js","icon.svg"})
     {
         var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Workshop.ui."+asset)!;
         using var reader=new StreamReader(stream);

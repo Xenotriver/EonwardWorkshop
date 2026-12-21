@@ -1,9 +1,12 @@
-import {engine,plot} from './drawing.js'
+import {engine as sketch,plot} from './drawing.js'
+import {mountPhysics} from './physics.js'
+const engine=(design,p,fire)=>sketch(design,p,fire,catalog.taperRatio)
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const esc=v=>String(v??'').replace(/[<>"'&]/g,c=>'&#'+c.charCodeAt(0)+';')
 const num=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('pl-PL',{maximumFractionDigits:d}):'—'
 const id=()=>crypto.randomUUID().replaceAll('-','')
 const icons={
+ physics:"M3 19V5 M21 19V5 M3 16l5-6 4 3 4-5 5 4 M3 7l5 8 4 2 4-2 5 2",
  engine:"M4 3h16v4H4z M6 7l3 5-5 8h16l-5-8 3-5 M8 12h8 M9 17h6",
  test:"M2 12h4l3-9 5 18 3-9h5",
  book:"M3 4h6v16H3z M9 4h5v16H9z M15 5l4-1 3 15-4 1z",
@@ -36,7 +39,7 @@ const empty=t=>`<div class="placeholder">${t}</div>`
 const val=k=>$('#'+k).value, number=k=>Number(val(k))
 const main=$('#main'),modal=$('#modal'),saveLabel=$('#saveState')
 let catalog,folder,state,draft,report,version,dirty=false,section='engine',panel='shape',chart='thrustN',trial,lib='preset',compareKey,abort,timer,saveTimer,seq=0,flight,revisionKey,uiSize=100
-const names={engine:'Projekt',test:'Hamownia',book:'Biblioteka',box:'Magazyn'}
+const names={engine:'Projekt',test:'Hamownia',physics:'Fizyka A/B',book:'Biblioteka',box:'Magazyn'}
 const arch={PressureFed:'Ciśnieniowy',TurbopumpOpenExhaust:'Turbopompowy',SolidMotor:'Stałopaliwowy'}
 const curves={flat:'Płaska',boost:'Wzmocniony start',taper:'Malejąca',spike:'Impuls'}
 const fields={
@@ -115,12 +118,13 @@ function shell(){
  $('#profile').innerHTML=ic('profile')+'<span>'+esc(draft.profile.name)+'</span>'+ic('down')
  $('#settings').innerHTML=ic('settings')
 }
-function render(){
+function render(sourceId=''){
  clearInterval(flight)
  shell()
  if(section==='engine')designer()
  else if(section==='book')library()
  else if(section==='box')warehouse()
+ else if(section==='physics')mountPhysics({main,catalog,state,draft,api,esc,num,ic,download,error,fields,sourceId})
  else bench()
 }
 function slider(key){
@@ -235,7 +239,7 @@ function draw(){
 }
 function chartView(fraction=1){
  if(!report)return
- const ran=trial&&!trial.sweep, p=report.performance
+ const ran=trial&&!trial.sweep&&JSON.stringify(trial.spec)===JSON.stringify(draft), p=report.performance
  const samples=ran?trial.result.samples:p?.burnCurve||[]
  let points=samples.map(s=>({x:s.timeS,y:chart==='thrustN'?s.thrustN/1000:chart==='specificImpulseS'?s.specificImpulseS??(s.massFlowKgS?s.thrustN/s.massFlowKgS/9.80665:0):s.chamberPressureBar}))
  if(points.length&&points[0].x>0)points.unshift({...points[0],x:0})
@@ -346,7 +350,7 @@ async function refreshQuote(){
 }
 function bench(){
  const previous=$('#field')&&{field:val('field'),kind:val('inputKind'),entries:$('#values')?{values:val('values')}:{start:val('start'),end:val('end'),step:val('step')}}
- const history=state.trials.slice().reverse()
+ const history=state.trials.filter(t=>t.model===catalog.model).reverse()
  main.innerHTML=`<div class="toolbar"><div><h1>Hamownia</h1><p class="sub">${esc(draft.name)} · ${draft.lab?'LAB':'Eonward'} · stałe pozostałe parametry szkicu</p></div>
  <div class="row">${btn('page','Wróć do projektu','back','','engine')+btn('test','Pojedyncza próba','play','primary')}</div></div>
  <div class="flex">
@@ -397,7 +401,7 @@ function trialView(){
  const {result:r,sweep:s,spec:b}=trial
  let html=`<div class="row between wrap"><div><h2>${esc(b.name)} · ${s?esc(fields[s.field][0]):'Próba pojedyncza'}</h2>
  <p class="sub">${b.lab?'LAB':'Eonward'} · ${b.design.testAltitudeKm} km · ziarno ${b.seed} · ${esc(trial.model.slice(0,21))}</p></div>
- <div class="row wrap">${btn('loadTrial','Do projektu','engine')+btn('json','JSON','download')+btn('csv','CSV','download')}</div></div>`
+ <div class="row wrap">${btn('trialAB','Porównaj W2.5','physics')+btn('loadTrial','Do projektu','engine')+btn('json','JSON','download')+btn('csv','CSV','download')}</div></div>`
  if(s){
  const first=r.find(p=>p.notes.length),gap=r.find(p=>p.status==='invalid'),unit=fields[s.field][1]
  const floor=r.find(p=>p.notes.some(n=>n.code==='MODEL_FLOOR'))
@@ -545,6 +549,8 @@ async function act(action,key){
   await write(action,{id:key,units:action==='cancel'?1:number('qty')});break
  case 'trial':
   trial=await api('trial',{id:key});trialView();break
+ case 'trialAB':
+  await flush();section='physics';render(trial.id);break
  case 'loadTrial':compareKey=trial.spec;dialog('Otwórz dane próby',note('Otworzyć dane historyczne w miejsce szkicu?')+btn('saveFirst','Zapisz szkic i otwórz','save')+btn('replace','Otwórz','engine','primary'));break
  case 'sweep':await runTrial(seriesRequest());break
  case 'test':await runTrial(null);break

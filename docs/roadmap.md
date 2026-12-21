@@ -9,6 +9,7 @@ Każdy etap ma osobną specyfikację do pracy bez sieci. Numery W oznaczają zak
 | [W0](etapy/W0-fundament.md) | Fundament, ciemny interfejs i CLI | — | [#1](https://github.com/Xenotriver/EonwardWorkshop/issues/1) |
 | [W1](etapy/W1-profile-magazyn.md) | Profile technologiczne i produkcja | W0 | [#2](https://github.com/Xenotriver/EonwardWorkshop/issues/2) |
 | [W2](etapy/W2-silniki.md) | Silniki, presety i eksperymenty | W1 | [#3](https://github.com/Xenotriver/EonwardWorkshop/issues/3) |
+| [W2.5](etapy/W2.5-fizyka.md) | Porównanie dwóch modeli fizyki w Workshop | W2 | [#12–#16](https://github.com/Xenotriver/EonwardWorkshop/issues?q=is%3Aissue%20W2.5) |
 | [W3](etapy/W3-ladunki.md) | Satelity i ładunki | W1 | [#4](https://github.com/Xenotriver/EonwardWorkshop/issues/4) |
 | [W4](etapy/W4-rakiety.md) | Rakiety i test Saturna V | W2, W3 | [#5](https://github.com/Xenotriver/EonwardWorkshop/issues/5) |
 | [W5](etapy/W5-budynki.md) | Budynki i warianty środowiskowe | W1 | [#6](https://github.com/Xenotriver/EonwardWorkshop/issues/6) |
@@ -35,6 +36,7 @@ flowchart TD
     W10["W10 · Integracja z grą"]
     W0 --> W1
     W1 --> W2
+    W2 --> W25["W2.5 · Fizyka A/B"]
     W1 --> W3
     W2 --> W4
     W3 --> W4

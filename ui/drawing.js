@@ -5,13 +5,13 @@ const text=(x,y,t,c='#98adbf',anchor='middle',size=12)=>`<text x="${x}" y="${y}"
 const grad=(id,colors,h=false)=>`<linearGradient id="${id}" x2="${h?1:0}" y2="${h?0:1}">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`
 const rect=(x,y,w,h,fill,rx=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}"/>`
 
-export function engine(d,p,fire=false){
+export function engine(d,p,fire,taperRatio,geometry=null){
  const solid=d.architecture==='SolidMotor'
  const diam=solid?d.grainOuterDiameterMm:d.chamberDiameterMm
- const len=solid?d.grainLengthMm:d.chamberMode==='TargetLStar'?d.targetLStarM*1000*(d.throatDiameterMm/diam)**2:d.chamberLengthMm
+ const len=geometry?.cylinderMm??(solid?d.grainLengthMm:d.chamberMode==='TargetLStar'?d.targetLStarM*1000*(d.throatDiameterMm/diam)**2:d.chamberLengthMm)
  const end=d.exitDiameterMm, neck=d.throatDiameterMm, n=d.nozzleLengthMm
  if(![diam,len,end,neck,n].every(x=>Number.isFinite(x)&&x>0))return '<div class="placeholder">Sprawdź wymiary projektu</div>'
- const taper=Math.max(0,diam-neck)*.43, k=Math.min(450/(len+n+taper),143/Math.max(end,diam))
+ const taper=geometry?.taperMm??Math.max(0,diam-neck)*taperRatio, k=Math.min(450/(len+n+taper),143/Math.max(end,diam))
  const a=306-(len+n+taper)*k/2,b=a+len*k,t=b+taper*k,z=t+n*k
  const r=diam*k/2,h=neck*k/2,e=end*k/2
  const contour=p?.contour.samples.map(s=>[t+s.axialMm*k,s.radiusMm*k])||[[t,h],[z,e]]

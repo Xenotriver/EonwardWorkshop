@@ -1,6 +1,6 @@
-# Eonward Workshop 0.2.0
+# Eonward Workshop 0.2.5
 
-Samodzielna pracownia silników Eonward dla Windows i Lubuntu x64. Wersja W0–W2 obejmuje projektowanie, hamownię, porównania, profile technologii, produkcję i magazyn. Działa offline w ciemnym motywie.
+Samodzielna pracownia silników Eonward dla Windows i Lubuntu x64. Wersja W0–W2.5 obejmuje projektowanie, hamownię, porównania dwóch modeli fizyki, profile technologii, produkcję i magazyn. Działa offline w ciemnym motywie.
 
 ## Uruchamianie wydania przenośnego
 
@@ -18,6 +18,14 @@ Nie jest potrzebna instalacja SDK, Godota, gry ani serwera. Wymagane są współ
 - **Hamownia → Średnica wylotu → Uruchom serię**. Porównaj tryby Eonward i LAB na liście `740; 2999; 3000; 3001; 5000; 10000`. Dla komory spróbuj `940; 1199; 1200; 1201; 5000; 10000`. W tabeli rozwiń status punktu. Wartości po normalizacji gry są widoczne nawet przy odmowie próby. Przerwa na wykresie oznacza brak wyniku.
 - **Zapisz rewizję** (Ctrl+S) zachowuje wersję do porównania i produkcji. **Produkuj** poprosi o zapis, jeśli projekt się zmienił. Instant tworzy partię od razu. Simulation rozlicza dostawę po przewinięciu czasu. Creative pozwala testować poza ograniczeniami profilu i bez kosztów. W **Magazynie** najpierw zarezerwuj sztuki, potem je zamontuj.
 - **Biblioteka → Moje rewizje** pozwala klonować, porównywać i eksportować silniki. W **Hamowni** można pobrać wyniki jako CSV albo pełną próbę jako JSON. Przeglądarka zapisuje pobrane pliki według własnych ustawień.
+
+## Dwa modele na jednym silniku
+
+1. Otwórz **Fizyka A/B**. Program od razu porówna aktualny szkic. W **Źródle danych** możesz wybrać **Przykład · 4 × 763 × 114 mm**, wcześniejszą próbę lub serię. Z Hamowni wybierz próbę z historii i **Porównaj W2.5**. Szkic pozostaje bez zmian.
+2. Turkusowa linia przedstawia W2, pomarańczowa przerywana przedstawia W2.5. Pionowe kreski oznaczają pierwsze zdarzenia. Nad wykresem wybierz ciąg, ciśnienie lub impuls właściwy. Prognoza „Bez zdarzenia” dotyczy pełnego cyklu. Ustaw czas na 5 s i kliknij **Przelicz oba modele**, aby zobaczyć tylko początek tej samej próby. Wpisz 0, by wrócić do całości.
+3. Wybierz **Seria · Spadek na wtrysku**. Zostaw przykładowe wartości, przelicz i wybierz **Bez zdarzenia** nad wykresem. Porównaj zmianę przy 3,8–3,9 bar. Dla średnic możesz przełączyć zakres na LAB. Krzyżyk oznacza odrzucony punkt. Rozwiń wiersz, aby zobaczyć wartości wejściowe i diagnostykę.
+4. Zmień materiał, chłodzenie, wcześniejsze starty lub budżet zasilania w punktach i przelicz ponownie. Wpływają tylko na W2.5. Ziarno, zakres wejść i czas są wspólne. Wyniki są eksperymentalnymi regułami gry. Zwykła hamownia, koszty i magazyn korzystają z W2.
+5. **Zapisz w historii** dodaje porównanie do listy źródeł w Fizyce A/B. Zapisany wynik otwiera się bez ponownego losowania. JSON zawiera oba wyniki i wejścia. CSV zawiera próbki lub wiersze serii, a niezawodność jest tam ułamkiem od 0 do 1.
 
 ## Zapisy
 

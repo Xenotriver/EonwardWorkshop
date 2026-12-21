@@ -36,6 +36,28 @@ export WORKSHOP_HOME="$HOME/Próby 1946"
 ./Workshop serve
 ```
 
+## Porównanie W2 z W2.5
+
+W otwartej lub zainicjowanej pracowni użyj `physics` do podglądu szkicu, `compare` do zapisu nowej próby A/B oraz `replay --id` do ponownego przeliczenia wybranej próby. Przykład w PowerShell 7 korzysta z osobnego przykładu w katalogu i pozostawia bieżący szkic bez zmian.
+
+```powershell
+$w = "./Workshop.exe"
+$example = (& $w catalog | ConvertFrom-Json).physicsExample
+$request = @{spec=$example; options=@{material='standard'; cooling='jacket'; priorStarts=0; supply=100}}
+$json = $request | ConvertTo-Json -Depth 24 -Compress
+$ab = & $w physics --json $json | ConvertFrom-Json
+$ab.points[0].w2, $ab.points[0].w25 | Format-Table thrustKn, massKg, lStarM, reliability, outcome, eventTimeS
+$request.sweep = @{field='injectorPressureDropBar'; values=@(3.7,3.8,3.81,3.82,3.9,4)}
+$json = $request | ConvertTo-Json -Depth 24 -Compress
+$trial = & $w compare --json $json | ConvertFrom-Json
+& $w replay --id $trial.id --out porownanie.json
+```
+
+- `physics --id ID` i `compare --id ID` biorą dane z wcześniejszej próby W2 lub A/B. Zastępują przekazany `spec` i wczytują jej serię oraz opcje, jeśli nie podasz nowych. Do zmiany ziarna lub czasu przekaż zmodyfikowany `spec` bez `--id`. `replay` zachowuje wersję i opcje zapisanej próby.
+- `options` zawiera `material` (standard, light, reinforced), `cooling` (jacket, passive, enhanced), `priorStarts` (0–1000) oraz `supply` (10–300 punktów, ignorowane przy paliwie stałym). Domyślne wartości są w `catalog.physicsOptions`.
+- Wynik `physics` i pole `result` z `compare` zawierają wersje `baseline`, `candidate` oraz tablicę `points`. Dla pojedynczej próby `input` opisuje wejścia, a `w2` i `w25` zawierają m.in. próbki przebiegu. W serii `value`, `game` i `applied` pokazują kolejno żądaną, znormalizowaną i używaną wartość. Dla oszczędności miejsca w serii zapisują się podsumowania i diagnostyka. `invalid` i `null` oznaczają brak wyniku.
+- Wyniki A/B używają kN dla `thrustKn`, N dla `samples[].thrustN`, kN·s dla `observedImpulseKnS`, kg/s dla `flow` oraz ułamka od 0 do 1 dla `reliability`. Do powtarzalnej próby zachowaj pełny zapis JSON wraz z `spec`, `sweep` i `result.options`.
+
 ## Format poleceń
 
 - `--workspace DIR` ma pierwszeństwo przed zmienną `WORKSHOP_HOME`. Wartość domyślna to Workspace obok programu. Wybierz katalog przeznaczony wyłącznie na dane. `init` odmawia nadpisania istniejącego projektu. `serve --no-open` uruchamia serwer bez przeglądarki do testów i wymaga ręcznego zamknięcia.

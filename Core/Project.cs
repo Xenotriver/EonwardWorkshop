@@ -156,13 +156,14 @@ public class Project
 public record Request(string Action="", string Id="", string Name="", Blueprint? Spec=null,
     Profile? Profile=null, Package? Package=null, Sweep? Sweep=null, string Mode="Instant",
     int Units=1, int Seed=42, string Grade="standard", string Factory="A", long Hours=1,
-    string? Transaction=null, long? Version=null, bool DryRun=false, long? Credits=null, long? Metal=null, int Scale=100);
+    string? Transaction=null, long? Version=null, bool DryRun=false, long? Credits=null, long? Metal=null, int Scale=100,
+    PhysicsOptions? Options=null);
 
 public static class Commands
 {
     public static bool Writes(Request q) => q.Action is "init" or "draft" or "profile" or "switch" or "release"
         or "import" or "produce" or "advance" or "reserve" or "return" or "mount" or "unmount"
-        or "cancel" or "test" or "sweep" or "balance" or "rename" or "restore";
+        or "cancel" or "test" or "sweep" or "balance" or "rename" or "restore" or "compare";
     public static object Run(Project p,Request q,CancellationToken cancel)
     {
         var spec=q.Spec??p.Draft;
@@ -201,19 +202,29 @@ public static class Commands
                 p.Metal=q.Metal.Value;
                 return new {p.Credits,p.Metal};
             case "reserve":case "return":case "mount":case "unmount":case "cancel":return p.Move(q);
-            case "test":case "sweep":case "replay":
+            case "physics":case "compare":case "test":case "sweep":case "replay":
+                bool pair=q.Action is "physics" or "compare";
+                var options=q.Options;
                 Sweep? series=q.Action=="sweep"?q.Sweep??throw new Fault("SERIES","sweep","Brak serii."):null;
-                if(q.Action=="replay")
+                if(pair)series=q.Sweep;
+                if(q.Action=="replay" || pair && q.Id!="")
                 {
                     var saved=p.Trials.SingleOrDefault(t=>t.Id==q.Id)??throw new Fault("TRIAL","id","Brak próby.");
-                    Data.Check(saved.Model==Data.Model,"MODEL","model","Inna wersja modelu.");
-                    series=saved.Sweep;
+                    Data.Check(saved.Model is Data.Model or Physics.Model,"MODEL","model","Inna wersja modelu.");
+                    if(saved.Model==Physics.Model)
+                    {
+                        pair=true;
+                        if(q.Action=="replay" || options==null)
+                            options=saved.Result.GetProperty("options").Deserialize<PhysicsOptions>(Data.Json);
+                    }
+                    series=q.Action=="replay"?saved.Sweep:series??saved.Sweep;
                     spec=saved.Spec;
                 }
-                object result=series==null?Bench.Evaluate(spec):Bench.Series(spec,series,cancel);
-                if(q.Action=="replay") return result;
+                object result=pair?Physics.Compare(spec,options??new(),series,cancel):
+                    series==null?Bench.Evaluate(spec):Bench.Series(spec,series,cancel);
+                if(q.Action is "replay" or "physics") return result;
                 var trial=new Trial(Data.Id(),DateTimeOffset.UtcNow,spec,series,
-                    JsonSerializer.SerializeToElement(result,Data.Json),Data.Model);
+                    JsonSerializer.SerializeToElement(result,Data.Json),pair?Physics.Model:Data.Model);
                 p.Trials.Add(trial);
                 return trial;
             default: throw new Fault("COMMAND","action","Nieznana operacja.");

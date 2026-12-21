@@ -1,4 +1,4 @@
-# Workshop 0.2.0 · odbiór W0–W2
+# Workshop 0.2.5 · odbiór W0–W2.5
 
 ## Architektura i decyzje
 
@@ -14,6 +14,16 @@ Z [Xenotriver/SpaceProgramManager w rewizji 04740505](https://github.com/Xenotri
 - EngineTestRun wydziela RunPrepared i SampleAt. Dzięki temu obserwację można uciąć w wybranym czasie, a wynik spoza zakresu gry przechodzi ten sam mechanizm losowania zdarzeń.
 
 Wejścia trafiają do EngineDesign. Wartości przed normalizacją, po normalizacji i zastosowane należą do osobnych pól raportu. Wymiary są w mm, ciśnienia w barach, wysokość w km, masy w kg, czas w s, ciąg w N (wyświetlany w kN). Przypadki bez wyniku dostają diagnostykę. Granicę Sim można przekroczyć w LAB dla komory ciekłej powyżej 1200 mm i wylotu powyżej 3000 mm. Limit Workshop to 20 000 mm. Przy wartości współczynnika ciągu 0,05 i nominalnej krzywej silnika ciekłego aplikacja pokazuje MODEL_FLOOR. W2 nie rozszerza kalibracji modelu.
+
+## W2.5 · założenia i ograniczenia
+
+Fizyka A/B pozostawia `Bench.Evaluate` jako punkt odniesienia W2. Identyczny projekt, profil, przebieg nominalny Sim, wysokość, zakres i ziarno trafiają do obu wariantów. Wynik W2.5 ma własny identyfikator `Workshop/W2.5.1+` z wersją Sim. Rozszerzenie wymaga poprawnego punktu W2. Jeśli odpada tylko geometria W2.5, wynik W2 nadal jest dostępny. Wspólny zakres Eonward lub LAB jest niezależny od modelu.
+
+- [Geometria i masa](../Core/Physics.cs). Dla silnika ciekłego objętość jednej komory obejmuje cylinder i ścięty stożek o długości 0,43 razy różnica średnic komory i gardzieli. Współczynnik pochodzi ze schematu Workshop. Przy zadanym L* solver odejmuje objętość części zbieżnej i zgłasza `LSTAR_UNREACHABLE`, gdy zabraknie miejsca na cylinder. Płaszcz ma masę wyprowadzoną z pola powierzchni, grubości i gęstości. Masa dyszy jest przybliżona stożkiem, a rysunek wykorzystuje kontur Sim. Wspólne zasilanie jest liczone raz dla całego przepływu.
+- [Obciążenia i awarie](../Core/FailureModel.cs). Proporcje komory, wtrysk i budżet zasilania wpływają na nominalne osiągi. Materiał, chłodzenie i wcześniejsze uruchomienia zmieniają wybrane składniki masy, strat i ryzyka. Budżet wyrażono w punktach gry. Domyślne 100 pkt może ograniczać duże presety. Dla RD-107 przy ustawieniach testowych otrzymano 919,66 kN w W2 i 569,11 kN w W2.5. Przed przyjęciem parametrów do gry trzeba ocenić balans. Silnik stałopaliwowy zachowuje spalanie ziarna z W2 i pomija pompę, wtrysk oraz wskaźniki komory ciekłej.
+- Dla części nominalnego cyklu `x` skumulowane ryzyko ma postać `H(x) = A·x + B·x²`. Zużycie i ciepło wchodzą do B. Prawdopodobieństwo pełnej pracy bez zdarzenia to `exp(−H(1))`. W2.5 losuje pierwsze zdarzenie, jego przyczynę, zasięg i nasilenie. Awarie lokalne obejmują jedną komorę, wspólne mogą zatrzymać cały zespół. Utrata ciągu narasta w czasie. Obserwacja krótsza od cyklu ucina próbki bez ponownego losowania.
+- Impuls w obserwacji jest całką trapezową z próbek. W2 przyjmuje pierwszą próbkę także w chwili zero. Czasy nominalne nie uwzględniają wydłużenia pracy pozostałych komór po odcięciu jednej z nich. Brakuje modelu kolejnych awarii, redystrybucji paliwa i asymetrii ciągu.
+- W2.5 jest eksperymentem dla gry. Współczynniki mieszania, oscylacji, nagrzewania, zużycia i ryzyka są heurystyczne. Model nie rozwiązuje termochemii, przepływu przestrzennego, akustyki, naprężeń ani bilansu cieplnego układu chłodzenia. Wyniki nie potwierdzają wykonalności ani bezpieczeństwa rzeczywistej konstrukcji.
 
 ## Budowanie
 
@@ -33,6 +43,7 @@ Wymagany jest Node.js (sprawdzono 24.20.0) tylko do uruchamiania testów. Test U
 
 ```sh
 node tests/check.mjs out/win-x64/Workshop.exe
+node tests/physics.mjs out/win-x64/Workshop.exe
 npm install --no-save --no-package-lock --ignore-scripts playwright-core
 node tests/ui.mjs out/win-x64/Workshop.exe
 ```
@@ -52,6 +63,25 @@ node tests/check.mjs out/linux-x64/Workshop reference.json
 - Dla komory i wylotu test obejmuje limit ±1 mm, dokładny limit, 10 m, liczby niedodatnie, niespójną geometrię i ponowną poprawną próbę. Powtórzenie zapisanej serii po przeniesieniu do innego katalogu zwraca identyczne wyniki.
 - Sprawdzono także cofanie rezerwacji, montaż 5 z 15 sztuk, zgodność Instant i Simulation, zwrot przy anulowaniu, brak częściowej produkcji, zmianę profilu, odrzucenie konfliktów, powtórny import, nowszy schemat oraz odzyskanie po uszkodzeniu pliku.
 - Interfejs końcowej paczki przetestowano w Edge 159 w oddzielnej pracowni. Przebieg obejmował serię Eonward i LAB, zapis wersji, produkcję, montaż, profil, porównanie, zmianę architektury i krzywej, ponowne otwarcie oraz skalowanie. [Widok 1366 × 768](preview.png).
+
+## Wyniki A/B na Windows x64
+
+Wybierz [przykład czterech komór](physics.png), ziarno 42, pełny cykl, materiał standardowy, płaszcz chłodzący, 0 startów i 100 pkt zasilania. Dane przykładu są w `catalog.physicsExample`.
+
+| Wielkość | W2 | W2.5 |
+| --- | ---: | ---: |
+| L* jednej komory | 1,918 m | 3,732 m |
+| Masa sucha | 383,27 kg | 773,76 kg |
+| Ciąg nominalny | 504,14 kN | 453,17 kN |
+| Impuls właściwy | 249,48 s | 206,98 s |
+| Czas nominalny | 43,68 s | 40,31 s |
+| Szansa pełnej pracy bez zdarzenia | 79,00% | 42,04% |
+| Zdarzenie | Anomalia w 31,66 s | Początek utraty komory 4 w 8,63 s |
+| Impuls w obserwacji | 21 089,87 kN·s | 14 654,50 kN·s |
+
+- [Seria wtrysku](injection.png) od 3,8 do 3,9 bar podnosi szansę pełnej pracy o 14 pp w W2 i ok. 0,39 pp w W2.5. Zmiana cylindra z 763 × 114 na 381,5 × 456 mm zachowuje objętość cylindra i L* w W2. W2.5 rozróżnia ich proporcje.
+- Testy objęły 10 presetów W2 z oddzielną referencją Sim, oba modele w CLI i przez HTTP, zmianę chłodzenia, materiału, zużycia i zasilania, lokalną utratę komory oraz wspólne wyłączenie. Na kopii pracowni z 0.2.0 odtworzono 15 istniejących prób i sprawdzono, że dopisanie A/B zachowuje wszystkie stare wyniki.
+- W Edge sprawdzono przejście z Hamowni, przykład, wykresy, błędne punkty, pobieranie CSV i JSON, zapis i ponowne otwarcie eksperymentu oraz podstawową ścieżkę projektowania i produkcji W2.
 
 ## Do sprawdzenia na Lubuntu
 

@@ -1,6 +1,24 @@
 *{box-sizing:border-box}
 :root{--bg:#0b1016;--panel:#111820;--line:#26323e;--muted:#91a2b3;--soft:#c3d0db;--ink:#eef3f8;--accent:#ff8b50;--aqua:#63e2d1;--mono:'Cascadia Mono',Consolas,'Liberation Mono',monospace;font:14px 'Segoe UI',Ubuntu,Arial,sans-serif;color:var(--ink);background:var(--bg);color-scheme:dark;scrollbar-color:#354252 #10171e;scrollbar-width:thin}
 body{margin:0}button,input,select,textarea{font:inherit;color:inherit;min-width:0}button,select{cursor:pointer}
+[hidden]{display:none!important}
+.ab-layout,.ab-pair{display:grid;grid-template-columns:clamp(265px,23vw,370px) minmax(0,1fr);gap:1.15rem;align-items:start}
+.ab-pair{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.ab-layout form{gap:.85rem}
+.ab-layout h2{line-height:1.4;overflow-wrap:anywhere}
+.ab-layout .caps+h2{margin-top:.45rem}
+.ab-layout select{overflow:hidden;text-overflow:ellipsis}
+.ab-layout summary{cursor:pointer;color:var(--soft);margin:.7rem 0}
+.ab-risk{display:grid;grid-template-columns:1fr auto;gap:.45rem;font-size:.88rem;margin:.9rem 0}
+.ab-risk b,.ab-table td:not(:first-child){font-family:var(--mono)}
+.ab-risk>div{height:4px;background:#283744;border-radius:4px;grid-column:1/-1}
+.ab-risk i{display:block;height:100%;background:#ff9357;border-radius:4px}
+.ab-table td:not(:first-child),.ab-table th:not(:first-child){text-align:right}
+.ab-table td,.ab-table th{padding:.75rem .85rem}
+.ab-plot svg{display:block;width:100%;height:clamp(180px,26vh,340px);font:12px var(--mono);fill:#acbacc}
+.ab-engine svg{width:100%;max-height:240px;background:#0d151e;margin:.6rem 0}
+@media(max-width:1150px){.ab-pair{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.ab-layout{grid-template-columns:minmax(0,1fr)}}
 button,select,input:not([type=checkbox],[type=range]),textarea{background:#0c121a;border:1px solid #31404e;border-radius:6px;padding:.56rem .72rem;max-width:100%}
 button{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;font-weight:600;white-space:nowrap;transition:.15s;background:#19232e;color:#dfe9f3}
 button:hover{background:#23313e;border-color:#536576}
