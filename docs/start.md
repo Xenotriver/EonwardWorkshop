@@ -1,6 +1,8 @@
-# Eonward Workshop 0.2.5
+# Eonward Workshop 0.4.0
 
-Samodzielna pracownia silników Eonward dla Windows i Lubuntu x64. Wersja W0–W2.5 obejmuje projektowanie, hamownię, porównania dwóch modeli fizyki, profile technologii, produkcję i magazyn. Działa offline w ciemnym motywie.
+Samodzielna pracownia silników, ładunków i rakiet dla Windows i Lubuntu x64. Działa offline w ciemnym motywie. Wersję Windows x64 sprawdzono w Edge. Na Lubuntu pozostaje próba uruchomienia.
+
+Przy aktualizacji zachowaj kopię Workspace. Pierwszy zapis w 0.4.0 przenosi projekt do formatu 2. Stare próby zachowują swoje dane. Do wersji 0.2.5 wrócisz z kopią projektu w formacie 1.
 
 ## Uruchamianie wydania przenośnego
 
@@ -10,9 +12,20 @@ Samodzielna pracownia silników Eonward dla Windows i Lubuntu x64. Wersja W0–W
 
 Nie jest potrzebna instalacja SDK, Godota, gry ani serwera. Wymagane są współczesna przeglądarka, system x86-64 oraz na Linuksie typowe biblioteki systemowe .NET 8 (glibc, ICU, OpenSSL, libstdc++, zlib) i środowisko graficzne z obsługą otwierania adresów. Na partycji z opcją noexec skopiuj aplikację do katalogu domowego. Przy pierwszym uruchomieniu .NET rozpakuje składniki natywne w lokalnym katalogu użytkownika.
 
-## Pierwsze 5 minut
+## Pierwszy Saturn V
 
-- **Projekt** otwiera A-4 Model 39. Rok obok nazwy opisuje scenariusz, nie datę historycznego debiutu. Edytuj metrykę ołówkiem. Profil 1969 domyślnie udostępnia wszystkie technologie. Wybierz inny profil lub utwórz własny w prawym górnym rogu.
+1. Wybierz **Rakiety → Saturn V**. Program doda rewizje F-1, J-2 i trzy stopnie AS-506 z jednostką instrumentów oraz wolnym mocowaniem. Przy ponownym wyborze otworzy pierwotny projekt. Załadowanie przykładu nie wydaje zasobów.
+2. Kliknij dolny stopień S-IC, zmień 5 silników na 4, później na 3. Obserwuj TWR, wyniki obu modeli i czas pracy. **Rozsuń** pokazuje napełnienie. Poniżej rysunku znajdziesz bilans, wykres Δv i zapotrzebowanie na części. **Warunki** pozwalają zmienić wymagany budżet i założenia W2.5.
+3. W **Ładunkach** wybierz łączność i telewizję, kliknij **Generuj podzespoły**. W **Podzespołach** wymień antenę lub zaznacz **Stała** i przelicz resztę. Przycisk ze strzałką cofa ostatnią zmianę. **Złóż** przełącza na obrys transportowy. Dla próby samego udźwigu wybierz **Ładunek testowy**.
+4. Kliknij **Zapisz rewizję** i wróć do **Rakiety → Ładunek**. Wybierz satelitę. Zmniejsz średnicę osłony i sprawdź diagnostykę. Aby ponownie wykorzystać stopień, użyj listy na dole panelu **Stopień**. Przełączanie zakładek zachowuje szkice W3/W4 w pamięci karty. Przed przeładowaniem lub zamknięciem zapisz je przez Ctrl+S.
+5. **Produkuj** zapisuje zmieniony projekt i otwiera wycenę. Wybierz źródło silników i ładunku. „Wyłącznie magazyn” wymaga pełnego kompletu, „Magazyn + wyprodukuj braki” pobiera dostępne sztuki i dolicza brakujące, „Wyprodukuj komplet od zera” zostawia stan części bez zmian. Dla trzech Saturnów na początkowym budżecie użyj **Creative** i ostatniej opcji. Trzy pojazdy wymagają 15 F-1 i 18 J-2. Zapasy zużyte w montażu widnieją w kolumnie „W rakietach”.
+6. **Eksport** zapisuje rewizję wraz z częściami, bez zapasów. Importuj przez przycisk ze strzałką w tej samej kategorii. **JSON** w panelu wyników pobiera sam raport do analizy.
+
+Saturn V jest przykładem modelu gry. F-1 zastępują dwie wirtualne komory w jednym silniku Workshop. Wodorowa mieszanka J-2 jest lokalnym przybliżeniem. Udźwig dotyczy podanego budżetu idealnego Δv i TWR. Osiągnięcie orbity pozostaje niezweryfikowane.
+
+## Pierwsze 5 minut z silnikami
+
+- **Silniki** otwierają A-4 Model 39. Rok obok nazwy opisuje scenariusz. Edytuj metrykę ołówkiem. Profil 1969 domyślnie udostępnia wszystkie technologie. Wybierz inny profil lub utwórz własny w prawym górnym rogu.
 - **Geometria** przyjmuje dokładne wartości w mm. W **Zasilaniu** ustaw architekturę i paliwo. Przejście między napędem ciekłym a stałym ładuje odpowiednią geometrię bazową. Najpierw zapisz interesujący wariant jako rewizję.
 - **Próba** pozwala ustawić wysokość, przebieg ciągu, ziarno i czas obserwacji. Czas 0 obejmuje całe spalanie. Przycisk **Uruchom próbę** zapisuje wynik w historii hamowni. Wykres projektu przed próbą pokazuje nominalny przebieg, po próbie przebieg z wylosowanym zdarzeniem.
 - **Hamownia → Średnica wylotu → Uruchom serię**. Porównaj tryby Eonward i LAB na liście `740; 2999; 3000; 3001; 5000; 10000`. Dla komory spróbuj `940; 1199; 1200; 1201; 5000; 10000`. W tabeli rozwiń status punktu. Wartości po normalizacji gry są widoczne nawet przy odmowie próby. Przerwa na wykresie oznacza brak wyniku.

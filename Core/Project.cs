@@ -7,15 +7,15 @@ public record Revision(string Key, int Number, Blueprint Spec);
 public record Package(int Schema, string Kind, string Model, Revision Item, string[] Dependencies);
 public record Trial(string Id, DateTimeOffset At, Blueprint Spec, Sweep? Sweep, JsonElement Result, string Model);
 public record Quote(int Units, string Mode, string Factory, string Grade, int Seed, long UnitPrice,
-    long UnitMetal, long Credits, long Metal, int Hours, double Quality, bool Estimated, string[] Blockers);
-public record Lot(string Id, string Revision, Quote Order, long Ready, int Reserved=0, int Mounted=0)
+    long UnitMetal, long Credits, long Metal, int Hours, double Quality, bool Estimated, string[] Blockers,Need[]? Bill=null);
+public record Lot(string Id, string Revision, Quote Order, long Ready, int Reserved=0, int Mounted=0,int Used=0,Draw[]? Draws=null)
 {
-    public int Free => Order.Units-Reserved-Mounted;
+    public int Free => Order.Units-Reserved-Mounted-Used;
 }
 
-public class Project
+public partial class Project
 {
-    public int Schema {get;init;}=1;
+    public int Schema {get;set;}=2;
     public string Name {get;set;}="Moja pracownia";
     public long Version {get;set;}
     public Blueprint Draft {get;set;}=Bench.Preset(EnginePresetCatalogue.Find("v2_a4_model39")!,Bench.Late);
@@ -32,15 +32,17 @@ public class Project
         ?? throw new Fault("MISSING","revision","Nie znaleziono rewizji.");
     public void Validate()
     {
-        Data.Check(Schema==1,"SCHEMA","schema","Nieobsługiwany format projektu.");
+        Data.Check(Schema is 1 or 2,"SCHEMA","schema","Nieobsługiwany format projektu.");
         Bench.CheckSpec(Draft);
         Data.Check(Library.Select(r=>r.Key).Distinct().Count()==Library.Count,"DUPLICATE","library","Powielone rewizje.");
         foreach(var r in Library) ValidateRevision(r);
+        Data.Check(Builds.Select(b=>b.Key).Distinct().Count()==Builds.Count,"DUPLICATE","builds","Powielone projekty.");
+        foreach(var b in Builds)CheckBuild(b);
         foreach(var p in Profiles) Bench.CheckProfile(p);
         foreach(var l in Lots)
         {
-            Find(l.Revision);
-            Data.Check(l.Free>=0 && l.Mounted>=0 && l.Reserved>=0 && l.Order.Units>0,"INVENTORY","lot","Uszkodzona partia.");
+            if(!IsBuild(l.Revision))Find(l.Revision);
+            Data.Check(l.Free>=0 && l.Mounted>=0 && l.Used>=0 && l.Reserved>=0 && l.Order.Units>0,"INVENTORY","lot","Uszkodzona partia.");
         }
         Data.Check(Metal>=0 && Credits>=0 && Clock>=0,"BALANCE","credits","Ujemny stan scenariusza.");
     }
@@ -130,6 +132,7 @@ public class Project
         if(q.Action=="cancel")
         {
             Data.Check(lot.Ready>Clock,"FINISHED","lot","Partia już gotowa.");
+            foreach(var d in lot.Draws??[])Assign(d,-1);
             Credits+=lot.Order.Credits;
             Metal+=lot.Order.Metal;
             Lots.RemoveAt(i);
@@ -157,13 +160,15 @@ public record Request(string Action="", string Id="", string Name="", Blueprint?
     Profile? Profile=null, Package? Package=null, Sweep? Sweep=null, string Mode="Instant",
     int Units=1, int Seed=42, string Grade="standard", string Factory="A", long Hours=1,
     string? Transaction=null, long? Version=null, bool DryRun=false, long? Credits=null, long? Metal=null, int Scale=100,
-    PhysicsOptions? Options=null);
+    PhysicsOptions? Options=null,Payload? Payload=null,Rocket? Rocket=null,Bundle? Bundle=null,
+    string Source="fill",int Limit=1000,Saturn? Example=null);
 
 public static class Commands
 {
     public static bool Writes(Request q) => q.Action is "init" or "draft" or "profile" or "switch" or "release"
         or "import" or "produce" or "advance" or "reserve" or "return" or "mount" or "unmount"
-        or "cancel" or "test" or "sweep" or "balance" or "rename" or "restore" or "compare";
+        or "cancel" or "test" or "sweep" or "balance" or "rename" or "restore" or "compare"
+        or "save-build" or "saturn" or "unpack";
     public static object Run(Project p,Request q,CancellationToken cancel)
     {
         var spec=q.Spec??p.Draft;
@@ -190,8 +195,20 @@ public static class Commands
                 Bench.CheckProfile(profile);
                 p.Profiles.Add(profile);
                 return p.Draft=p.Draft with {Profile=profile};
-            case "quote": return p.Estimate(p.Find(q.Id),q);
-            case "produce": return p.Produce(p.Find(q.Id),q);
+            case "payload":case "generate":
+                var cargo=q.Payload??(q.Id!=""?p.FindBuild(q.Id).Payload:null)??new Payload(Data.Id(),"Satelita",Seed:q.Seed);
+                var activeProfile=q.Profile??p.Draft.Profile;
+                Bench.CheckProfile(activeProfile);
+                return q.Action=="generate"?Payloads.Generate(cargo,activeProfile,q.Limit):Payloads.Assess(cargo,activeProfile);
+            case "rocket":
+                var vehicle=q.Rocket??p.FindBuild(q.Id).Rocket??throw new Fault("ROCKET","id","Wybierz rakietę.");
+                return Launch.Analyze(p,q.Options==null?vehicle:vehicle with {Options=q.Options});
+            case "save-build":return p.SaveBuild(q);
+            case "pack":return p.Pack(p.FindBuild(q.Id));
+            case "unpack":return p.Unpack(q.Bundle??throw new Fault("BUNDLE","bundle","Brak paczki."));
+            case "saturn":return Saturn.Install(p,q.Example);
+            case "quote": return p.IsBuild(q.Id)?p.EstimateBuild(p.FindBuild(q.Id),q):p.Estimate(p.Find(q.Id),q);
+            case "produce": return p.IsBuild(q.Id)?p.MakeBuild(p.FindBuild(q.Id),q):p.Produce(p.Find(q.Id),q);
             case "advance":
                 Data.Check(q.Hours is >0 and <=1000000000,"TIME","hours","Podaj dodatnią liczbę godzin.");
                 return p.Clock=checked(p.Clock+q.Hours);

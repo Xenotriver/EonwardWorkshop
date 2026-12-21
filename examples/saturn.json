@@ -1,0 +1,159 @@
+{
+  "engines": [
+    {
+      "id": "50600000000000000000000000000001",
+      "name": "F-1 · AS-506",
+      "year": 1969,
+      "family": "Saturn V",
+      "preset": null,
+      "profile": {
+        "id": "late",
+        "name": "1969 · Pełny dostęp",
+        "year": 1969,
+        "tech": [
+          "pressure",
+          "pump",
+          "solid",
+          "bell",
+          "multi",
+          "high",
+          "lunar_launchers",
+          "curve"
+        ]
+      },
+      "reference": {
+        "source": "https://science.nasa.gov/wp-content/uploads/2023/09/Apollo_11.pdf#page=113",
+        "conditions": "AS-506 · dane odniesienia NASA. Geometria modelowa Workshop.",
+        "thrustKn": 6809,
+        "origin": "derived"
+      },
+      "design": {
+        "architecture": "TurbopumpOpenExhaust",
+        "nozzle": "Bell",
+        "quality": "Accurate",
+        "pumpMarginPercent": 85,
+        "developmentPace": 0.3,
+        "testPropellantMassKg": 90000,
+        "propellantId": "lox-kerosene",
+        "chamberCount": 2,
+        "chamberDiameterMm": 910,
+        "chamberLengthMm": 535,
+        "chamberPressureBar": 91,
+        "throatDiameterMm": 570,
+        "exitDiameterMm": 2140,
+        "nozzleLengthMm": 2400,
+        "injectorPressureDropBar": 19
+      }
+    },
+    {
+      "id": "50600000000000000000000000000002",
+      "name": "J-2 · AS-506",
+      "year": 1969,
+      "family": "Saturn V",
+      "preset": null,
+      "profile": {
+        "id": "late",
+        "name": "1969 · Pełny dostęp",
+        "year": 1969,
+        "tech": [
+          "pressure",
+          "pump",
+          "solid",
+          "bell",
+          "multi",
+          "high",
+          "lunar_launchers",
+          "curve"
+        ]
+      },
+      "reference": {
+        "source": "https://science.nasa.gov/wp-content/uploads/2023/09/Apollo_11.pdf#page=113",
+        "conditions": "AS-506 · dane odniesienia NASA. Geometria modelowa Workshop.",
+        "thrustKn": 1000,
+        "origin": "derived"
+      },
+      "design": {
+        "architecture": "TurbopumpOpenExhaust",
+        "nozzle": "Bell",
+        "quality": "Accurate",
+        "pumpMarginPercent": 85,
+        "developmentPace": 0.3,
+        "testPropellantMassKg": 90000,
+        "propellantId": "workshop-lox-lh2",
+        "chamberCount": 1,
+        "chamberDiameterMm": 595,
+        "chamberLengthMm": 430,
+        "chamberPressureBar": 52,
+        "throatDiameterMm": 370,
+        "exitDiameterMm": 1930,
+        "nozzleLengthMm": 2000,
+        "injectorPressureDropBar": 11,
+        "testAltitudeKm": 80
+      }
+    }
+  ],
+  "rocket": {
+    "id": "50600000000000000000000000000003",
+    "name": "Saturn V · AS-506",
+    "stages": [
+      {
+        "name": "S-IC",
+        "engine": "50600000000000000000000000000001-1",
+        "count": 5,
+        "fuel": "lox-kerosene",
+        "diameterM": 10.06,
+        "heightM": 42.06,
+        "structureKg": 94860,
+        "capacityKg": 2147272,
+        "fuelKg": 2147272,
+        "reservePct": 1,
+        "limitS": 168,
+        "altitudeKm": 0,
+        "joinM": 10.06,
+        "jointKg": 3969
+      },
+      {
+        "name": "S-II",
+        "engine": "50600000000000000000000000000002-1",
+        "count": 5,
+        "fuel": "workshop-lox-lh2",
+        "diameterM": 10.06,
+        "heightM": 24.84,
+        "structureKg": 27150,
+        "capacityKg": 444177,
+        "fuelKg": 444177,
+        "reservePct": 1,
+        "limitS": 395,
+        "altitudeKm": 68,
+        "joinM": 6.61,
+        "jointKg": 3666
+      },
+      {
+        "name": "S-IVB",
+        "engine": "50600000000000000000000000000002-1",
+        "count": 1,
+        "fuel": "workshop-lox-lh2",
+        "diameterM": 6.61,
+        "heightM": 17.77,
+        "structureKg": 9540,
+        "capacityKg": 106831,
+        "fuelKg": 106831,
+        "reservePct": 1,
+        "limitS": 520,
+        "altitudeKm": 100,
+        "joinM": 6.61,
+        "jointKg": 0
+      }
+    ],
+    "mount": "A",
+    "bayM": 6.25,
+    "bayHeightM": 10,
+    "adapterKg": 0,
+    "instrumentKg": 1953,
+    "targetDv": 7800,
+    "minTwr": 1,
+    "options": {
+      "supply": 300
+    }
+  }
+}

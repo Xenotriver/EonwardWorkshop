@@ -31,12 +31,13 @@ try
     if(action is "help" or "--help" or "-h")
     {
         Console.WriteLine("""
-        Eonward Workshop 0.2.5 | schema 1 | Sim 04740505
+        Eonward Workshop 0.4.0 | schema 1/2 | Sim 04740505
         Workshop [serve|init|list|validate|evaluate|draft|profile|switch|release|export|import|
                   quote|produce|reserve|return|mount|unmount|cancel|advance|balance|test|sweep|
-                  physics|compare|trial|replay|restore|catalog|version]
+                  physics|compare|trial|replay|restore|catalog|version|
+                  payload|generate|rocket|save-build|pack|unpack|saturn]
           --workspace DIR --file INPUT.json --json JSON --id ID --out OUTPUT.json --dry-run
-          --units X --mode Instant|Simulation|Creative --seed N --transaction ID
+          --units X --mode Instant|Simulation|Creative --seed N --transaction ID --source stock|fill|build
           --hours N --name NAME     serve --no-open
         JSON on stdout. Exit 0 success, 2 invalid request, 3 disk failure.
         """);
@@ -44,6 +45,7 @@ try
     }
     object Catalog()=>new {version=Data.App,model=Data.Model,candidate=Physics.Model,taperRatio=Physics.TaperRatio,
         physicsOptions=new PhysicsOptions(),physicsExample=Physics.Example,profiles=new[]{Bench.Early,Bench.Late},
+        modules=Payloads.Parts,functions=Payloads.Functions,slots=Payloads.Slots,assemblyModel=Project.AssemblyModel,
         presets=EnginePresetCatalogue.All.Select((p,i)=>Bench.Preset(p,Bench.Late) with {Id=(i+1).ToString("x32")}),
         liquids=HardwareCatalogue.LiquidPairs,solids=HardwareCatalogue.SolidPropellants,
         tech=Bench.Technologies,limits=Bench.Limits,grains=Enum.GetNames<GrainGeometry>(),
@@ -53,15 +55,17 @@ try
     {
         object output;
         if(action=="catalog") output=Catalog();
-        else if(action=="version") output=new {app=Data.App,schema=1,model=Data.Model,candidate=Physics.Model};
+        else if(action=="version") output=new {app=Data.App,schema=2,model=Data.Model,candidate=Physics.Model,assemblyModel=Project.AssemblyModel};
         else
         {
             var raw=Option("file") is string file ? File.ReadAllText(file):Option("json")??"{}";
             using var doc=JsonDocument.Parse(raw);
-            var request=doc.RootElement.TryGetProperty("kind",out _) ? new Request(Package:Data.Read<Package>(raw)):Data.Read<Request>(raw);
+            var request=action=="saturn"&&doc.RootElement.TryGetProperty("engines",out _)
+                ?new Request(Example:Data.Read<Saturn>(raw)):doc.RootElement.TryGetProperty("kind",out _) ?
+                action=="unpack"?new Request(Bundle:Data.Read<Bundle>(raw)):new Request(Package:Data.Read<Package>(raw)):Data.Read<Request>(raw);
             request=request with { Action=action, DryRun=request.DryRun || args.Contains("--dry-run"),
                 Id=Option("id")??request.Id,Name=Option("name")??request.Name,Mode=Option("mode")??request.Mode,
-                Transaction=Option("transaction")??request.Transaction,
+                Transaction=Option("transaction")??request.Transaction,Source=Option("source")??request.Source,
                 Units=int.Parse(Option("units")??request.Units.ToString()), Hours=long.Parse(Option("hours")??request.Hours.ToString()),
                 Seed=int.Parse(Option("seed")??request.Seed.ToString()) };
             using var cancel=new CancellationTokenSource();
@@ -98,7 +102,7 @@ try
         http.Response.Headers["X-Content-Type-Options"]="nosniff";
         await next();
     });
-    foreach(var asset in new[]{"index.html","style.css","app.js","drawing.js","physics.js","icon.svg"})
+    foreach(var asset in new[]{"index.html","style.css","app.js","drawing.js","physics.js","assembly.js","vehicle.js","build.css","icon.svg"})
     {
         var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Workshop.ui."+asset)!;
         using var reader=new StreamReader(stream);

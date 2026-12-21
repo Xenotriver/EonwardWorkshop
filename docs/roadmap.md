@@ -11,13 +11,15 @@ Każdy etap ma osobną specyfikację do pracy bez sieci. Numery W oznaczają zak
 | [W2](etapy/W2-silniki.md) | Silniki, presety i eksperymenty | W1 | [#3](https://github.com/Xenotriver/EonwardWorkshop/issues/3) |
 | [W2.5](etapy/W2.5-fizyka.md) | Porównanie dwóch modeli fizyki w Workshop | W2 | [#12–#16](https://github.com/Xenotriver/EonwardWorkshop/issues?q=is%3Aissue%20W2.5) |
 | [W3](etapy/W3-ladunki.md) | Satelity i ładunki | W1 | [#4](https://github.com/Xenotriver/EonwardWorkshop/issues/4) |
-| [W4](etapy/W4-rakiety.md) | Rakiety i test Saturna V | W2, W3 | [#5](https://github.com/Xenotriver/EonwardWorkshop/issues/5) |
+| [W4](etapy/W4-rakiety.md) | Rakiety, test Saturna V i porównanie W2 z W2.5 | W2, W2.5, W3 | [#5](https://github.com/Xenotriver/EonwardWorkshop/issues/5) |
 | [W5](etapy/W5-budynki.md) | Budynki i warianty środowiskowe | W1 | [#6](https://github.com/Xenotriver/EonwardWorkshop/issues/6) |
 | [W6](etapy/W6-kolonia.md) | Menu kolonii i kompleksy | W5 | [#7](https://github.com/Xenotriver/EonwardWorkshop/issues/7) |
 | [W7](etapy/W7-graf-technologii.md) | Graf technologii | W1 | [#8](https://github.com/Xenotriver/EonwardWorkshop/issues/8) |
 | [W8](etapy/W8-stacje-laziki.md) | Stacje i łaziki | W3, W5 | [#9](https://github.com/Xenotriver/EonwardWorkshop/issues/9) |
 | [W9](etapy/W9-infrastruktura.md) | Transport, sieci i GSE | W6 | [#10](https://github.com/Xenotriver/EonwardWorkshop/issues/10) |
 | [W10](etapy/W10-integracja.md) | Integracja z Eonward | W4, W7, W8, W9 | [#11](https://github.com/Xenotriver/EonwardWorkshop/issues/11) |
+
+[Rozpiska prac W3 i W4](etapy/W3-W4-zadania.md) obejmuje także porównanie obu modeli dla kompletnej rakiety.
 
 ## Zależności
 
@@ -39,6 +41,7 @@ flowchart TD
     W2 --> W25["W2.5 · Fizyka A/B"]
     W1 --> W3
     W2 --> W4
+    W25 --> W4
     W3 --> W4
     W1 --> W5
     W5 --> W6

@@ -114,6 +114,10 @@ public static class HardwareCatalogue
             OptimalMixtureRatio: 1.30, OptimalLStarM: 1.40, MinLStarM: 0.85, MaxLStarM: 2.40,
             MaxPressureFedPcBar: 14, MaxPumpPcBar: 26, DevelopmentDifficulty: 0.50,
             Fidelity: "gameplay proxy", Notes: "Uses the alcohol benchmark coefficients pending separate calibration."),
+        // Workshop only. Game proxy for the AS-506 example, outside the original Sim catalogue.
+        new LiquidPropellantPair("workshop-lox-lh2","LOX / LH₂ · Workshop","Liquid oxygen","Hydrogen",
+            "Workshop",false,1.22,.014,2250,5.5,1.1,.65,2.1,14,55,.75,"gameplay proxy",
+            "Workshop only. Synthetic starting values for comparing upper stages."),
     };
 
     public static IReadOnlyList<SolidPropellant> SolidPropellants { get; } = new[]

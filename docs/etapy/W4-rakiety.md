@@ -23,6 +23,8 @@ Składam pojazd z zapisanych części, porównuję zapas paliwa z czasem pracy s
 
 - [ ] **W4.7 · Eksport** — Spakować wybraną rewizję z pełnym zestawem zależności, bez egzemplarzy z magazynu. Umożliwić odtworzenie w pustej bibliotece i wskazać elementy, których docelowa wersja gry jeszcze nie przyjmuje.
 
+- [ ] **W4.8 · Porównanie W2 i W2.5 dla całej rakiety** — Użyć tych samych rewizji, warunków i ładunku. Przenieść różnice masy na niższe stopnie. Pokazać TWR, ciąg, zmianę masy, nominalny czas, idealne Δv i warunkowy udźwig. Zachować poprawny wynik, gdy drugi model nie obsługuje geometrii. [Podzadanie #29](https://github.com/Xenotriver/EonwardWorkshop/issues/29).
+
 ## Poza zakresem
 
 Wierne odtworzenie programu Apollo, lot załogowy, symulator sterowania i deklarowanie zgodności z importerem gry przed W10.

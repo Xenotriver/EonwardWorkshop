@@ -2,6 +2,42 @@
 
 Każde polecenie korzysta z tego samego rdzenia co GUI. Standardowe wyjście zawiera JSON, poza `serve` i `help`. Kody wyjścia to 0 dla powodzenia, 2 dla błędnych danych lub poleceń, 3 dla błędu pliku. Błąd obsługi ma pola `code`, `field`, `message`. Dla niepoprawnego szkicu `validate` zwraca raport z `valid: false` i kod 2. `evaluate` oraz `sweep` zachowują diagnostykę nieudanych punktów w treści wyniku.
 
+## Gotowy Saturn V i własny satelita
+
+W folderze wydania na Windowsie wywołaj `.\saturn.ps1 -Workspace '.\Lot 01'` w PowerShell. Na Lubuntu użyj `chmod +x Workshop` i `sh saturn.sh './Lot 01'`. Oba przykłady wczytują `saturn.json` obok skryptu, inicjują katalog, jeżeli jest pusty, i wypisują JSON z identyfikatorami, liczbą nowych definicji oraz raportami obu modeli. Skrypty są opcjonalne. Workshop ma też wbudowaną kopię danych AS-506.
+
+Poniższy przykład w PowerShell 7 zaczyna od nowego katalogu i korzysta wyłącznie z CLI. Wskaż nazwę nieistniejącego katalogu i pliku wyjściowego.
+
+```powershell
+$w = './Workshop.exe'
+$env:WORKSHOP_HOME = Join-Path $PWD 'Misja AS-506'
+& $w init --name 'Saturn V'
+$saturn = & $w saturn | ConvertFrom-Json
+$saturn.report.w2, $saturn.report.w25 | Format-Table twr, deltaV, startKg, burnS
+$cargo = (& $w generate --seed 42 | ConvertFrom-Json).design
+$cargo.extra = 'tv'
+$args1 = @{payload=$cargo} | ConvertTo-Json -Depth 30 -Compress
+$candidate = & $w generate --json $args1 | ConvertFrom-Json
+$args2 = @{payload=$candidate.design} | ConvertTo-Json -Depth 30 -Compress
+$saved = & $w save-build --json $args2 | ConvertFrom-Json
+$vehicle = $saturn.item.rocket
+$vehicle.payloadKey = $saved.key
+$vehicle.name = 'AS-506 z satelitą'
+$args3 = @{rocket=$vehicle} | ConvertTo-Json -Depth 30 -Compress
+$linked = & $w save-build --json $args3 | ConvertFrom-Json
+& $w rocket --id $linked.key
+& $w pack --id $linked.key --out rakieta.json
+& $w quote --id $saturn.item.key --units 3 --source stock
+& $w produce --id $saturn.item.key --units 3 --mode Creative --source build --transaction lot-01
+& $w serve
+```
+
+- `saturn` lub `saturn --file saturn.json` dodaje dwie rewizje silników oraz AS-506 w układzie 5/5/1. Użyj `--dry-run` do sprawdzenia. Identyczne definicje zachowują klucze, a konflikt ID zatrzymuje cały import. Do edycji istniejącego Saturna używaj `save-build`.
+- `payload` ocenia projekt, `generate` dobiera części. Oba przyjmują `payload` albo `--id` rewizji, opcjonalny `profile` oraz w generatorze `limit` (domyślnie 1000). Przy definicji z pliku ziarno podaje się w `payload.seed`. `payload.locks` to nazwy gniazd, np. `["radio"]`. Katalog udostępnia `functions`, `slots`, `modules`. `main="simple"` oznacza ładunek testowy. Sprzeczne założenia zwracają NO_SOLUTION, a wyczerpanie limitu SEARCH_LIMIT.
+- `rocket` przyjmuje `rocket` lub `--id` oraz opcjonalne `options` dla W2.5. Zwraca oba bilanse, diagnostykę geometryczną, listę wymaganych części i `orbitStatus`. `capacityKg` równe null oznacza, że nawet pusty pojazd nie spełnia budżetu. Gdy nie da się ocenić całego modelu, null pojawia się przy `w2` lub `w25`. Sprawdź też `valid` i `budgetOk`.
+- `save-build` przyjmuje dokładnie jedno z pól `payload` i `rocket`, a `list.builds` zawiera zapisane rewizje. `pack --id ID --out plik.json` zapisuje definicje z zależnościami, `unpack --file plik.json` odtwarza je w zainicjowanym katalogu. Eksport pojedynczych silników nadal obsługują `export` i `import`.
+- `quote` i `produce` akceptują klucze wszystkich kategorii. Dla rakiety `--source stock` wymaga gotowych części, `fill` używa stanu i wytwarza braki (domyślne), `build` wytwarza całość od zera. `bill` zawiera zapotrzebowanie, stan, pobranie i liczbę sztuk do wyprodukowania. W trybie Simulation składniki są zajęte od przyjęcia zamówienia. `cancel` oddaje przypisane egzemplarze oraz koszt.
+
 ## Powtarzalny przykład w PowerShell 7
 
 Uruchom w katalogu paczki. Wybierz nową ścieżkę, aby zachować bieżącą pracownię.

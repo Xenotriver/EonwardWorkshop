@@ -1,11 +1,14 @@
 import {engine as sketch,plot} from './drawing.js'
 import {mountPhysics} from './physics.js'
+import {mountAssembly} from './assembly.js'
 const engine=(design,p,fire)=>sketch(design,p,fire,catalog.taperRatio)
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const esc=v=>String(v??'').replace(/[<>"'&]/g,c=>'&#'+c.charCodeAt(0)+';')
 const num=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('pl-PL',{maximumFractionDigits:d}):'—'
 const id=()=>crypto.randomUUID().replaceAll('-','')
 const icons={
+ payload:"M7 10l3-3 7 7-3 3z M9 7l4-4 3 3-4 4 M7 11l-5 5 4 4 5-5 M14 16a5 5 0 0 0 6-6 M17 17l4 4",
+ rocket:"M7 14c2-7 6-11 14-11 0 8-4 12-11 14z M8 10l-5 1-1 4 5-1 M14 16l-1 5-4 1 1-5 M3 21l3-3 M14 8l2 2",
  physics:"M3 19V5 M21 19V5 M3 16l5-6 4 3 4-5 5 4 M3 7l5 8 4 2 4-2 5 2",
  engine:"M4 3h16v4H4z M6 7l3 5-5 8h16l-5-8 3-5 M8 12h8 M9 17h6",
  test:"M2 12h4l3-9 5 18 3-9h5",
@@ -39,7 +42,7 @@ const empty=t=>`<div class="placeholder">${t}</div>`
 const val=k=>$('#'+k).value, number=k=>Number(val(k))
 const main=$('#main'),modal=$('#modal'),saveLabel=$('#saveState')
 let catalog,folder,state,draft,report,version,dirty=false,section='engine',panel='shape',chart='thrustN',trial,lib='preset',compareKey,abort,timer,saveTimer,seq=0,flight,revisionKey,uiSize=100
-const names={engine:'Projekt',test:'Hamownia',physics:'Fizyka A/B',book:'Biblioteka',box:'Magazyn'}
+const names={engine:'Silniki',test:'Hamownia',physics:'Fizyka A/B',payload:'Ładunki',rocket:'Rakiety',book:'Biblioteka',box:'Magazyn'}
 const arch={PressureFed:'Ciśnieniowy',TurbopumpOpenExhaust:'Turbopompowy',SolidMotor:'Stałopaliwowy'}
 const curves={flat:'Płaska',boost:'Wzmocniony start',taper:'Malejąca',spike:'Impuls'}
 const fields={
@@ -120,7 +123,13 @@ function shell(){
 }
 function render(sourceId=''){
  clearInterval(flight)
+ if(!dirty)saveLabel.textContent='Zapisano lokalnie'
  shell()
+ if(section==='rocket'||section==='payload'){
+   mountAssembly({main,catalog,state,api,esc,num,ic,download,error,header,id,toast,production,kind:section,
+    saveLabel,refresh:async()=>{await reload();return state}})
+   return
+ }
  if(section==='engine')designer()
  else if(section==='book')library()
  else if(section==='box')warehouse()
@@ -312,26 +321,28 @@ async function comparison(){
  Object.entries(fields).filter(([k])=>a.design[k]!==b.design[k]).map(([k,[t,u]])=>row(t+' '+u,num(a.design[k]),num(b.design[k]))).join('')}
  </tbody></table>`
 }
-const kLabel=r=>r.spec.name+(r.number?' · R'+r.number:' · Sim')
+const kLabel=r=>(r.spec?.name??r.name)+(r.number?' · R'+r.number:' · Sim')
+const stockItem=key=>state.builds.find(x=>x.key===key)||findItem(key)
 function warehouse(){
  main.innerHTML=`<div class="toolbar"><div><h1>Magazyn i produkcja</h1><p class="sub">Czas symulacji · ${num(state.clock)} h</p></div><div class="row wrap">${btn('resources','Zasoby','settings')+btn('advance','Przewiń czas','clock')+btn('produce','Produkuj','factory','primary')}</div></div>
- <div class="grid3">${[['Kredyty',num(state.credits)],['Metal',num(state.metal)],['Wolne silniki',num(state.lots.reduce((a,b)=>a+(b.ready<=state.clock?b.free:0),0))]].map(([k,v])=>`<div class="panel hero"><span class="caps muted">${k}</span><strong>${v}</strong></div>`).join('')}</div>
+ <div class="grid3">${[['Kredyty',num(state.credits)],['Metal',num(state.metal)],['Wolne egzemplarze',num(state.lots.reduce((a,b)=>a+(b.ready<=state.clock?b.free:0),0))]].map(([k,v])=>`<div class="panel hero"><span class="caps muted">${k}</span><strong>${v}</strong></div>`).join('')}</div>
  <div class="eyebrow">Partie · ${state.lots.length}</div>
- <div class="panel table">${state.lots.length?`<table><thead><tr><th>Silnik</th><th>Produkcja</th><th>Jakość</th><th>Wolne</th><th>Rezerwacja</th><th>Montaż</th><th>Operacja</th></tr></thead><tbody>${state.lots.slice().reverse().map(l=>{
+ <div class="panel table">${state.lots.length?`<table><thead><tr><th>Projekt</th><th>Produkcja</th><th>Jakość</th><th>Wolne</th><th>Rezerwacja</th><th>Montaż</th><th>W rakietach</th><th>Operacja</th></tr></thead><tbody>${state.lots.slice().reverse().map(l=>{
  const o=l.order,pending=l.ready>state.clock
- return `<tr><td><b>${esc(kLabel(findItem(l.revision)))}</b><div class="sub">${l.id.slice(0,8)} · ${o.units} szt.</div></td><td>${o.mode} · ${o.factory}<div class="sub">${pending?'Gotowe za '+num(l.ready-state.clock)+' h':'Gotowe'} · ${o.grade}</div></td><td>${num(o.quality)}%</td><td>${pending?'—':l.free}</td><td>${l.reserved}</td><td>${l.mounted}</td><td>${btn('lot',pending?'Kolejka':'Zarządzaj','','',l.id)}</td></tr>`
+ return `<tr><td><b>${esc(kLabel(stockItem(l.revision)))}</b><div class="sub">${l.id.slice(0,8)} · ${o.units} szt.</div></td><td>${o.mode} · ${o.factory}<div class="sub">${pending?'Gotowe za '+num(l.ready-state.clock)+' h':'Gotowe'} · ${o.grade}</div></td><td>${num(o.quality)}%</td><td>${pending?'—':l.free}</td><td>${l.reserved}</td><td>${l.mounted}</td><td>${l.used}</td><td>${btn('lot',pending?'Kolejka':'Zarządzaj','','',l.id)}</td></tr>`
  }).join('')}</tbody></table>`:empty('Brak partii. Wybierz projekt i kliknij Produkuj.')}</div>`
 }
 function production(key){
- const item=findItem(key)
+ const item=stockItem(key)
  dialog('Zlecenie produkcji',`<h2>${esc(kLabel(item))}</h2><p class="muted">Aktywny profil · ${esc(draft.profile.name)}</p>
  <div class="grid2">${inp('units','Liczba sztuk',5,'number','min="1"')+select('mode','Tryb',{Instant:'Instant',Creative:'Creative',Simulation:'Simulation'},'Instant')+
  select('factory','Zakład',{A:'A · standard',B:'B · szybszy (+15% kr)'})+select('grade','Kontrola jakości',{standard:'Standardowa',premium:'Rozszerzona'})+inp('orderSeed','Ziarno jakości',draft.seed,'number')}</div>
+ ${item.rocket?select('supplyMode','Źródło silników i ładunku',{fill:'Magazyn + wyprodukuj braki',stock:'Wyłącznie magazyn',build:'Wyprodukuj komplet od zera'},'fill'):''}
  <div id="quote"></div><div class="actions">${btn('confirm','Produkuj','factory','primary',key)}</div>`)
  revisionKey=key
  refreshQuote()
 }
-const order=()=>({id:revisionKey,units:number('units'),mode:val('mode'),factory:val('factory'),grade:val('grade'),seed:number('orderSeed')})
+const order=()=>({id:revisionKey,units:number('units'),mode:val('mode'),factory:val('factory'),grade:val('grade'),seed:number('orderSeed'),source:$('#supplyMode')?.value||'fill'})
 let quoteNo=0
 async function refreshQuote(){
  const n=++quoteNo, button=$('[data-do=confirm]')
@@ -340,7 +351,8 @@ async function refreshQuote(){
  try{
  const q=await api('quote',order())
  if(!$('#quote')||n!==quoteNo)return
- $('#quote').innerHTML=metric('Cennik za sztukę',num(q.unitPrice)+' kr · '+num(q.unitMetal),'met.')+
+ $('#quote').innerHTML=(q.bill||[]).map(b=>metric(esc(b.name)+' × '+b.units,'stan '+b.available+' · pobierz '+b.take+' · dorób '+b.make)).join('')+
+ metric(q.bill?.length?'Montaż bez części / szt.':'Cennik za sztukę',num(q.unitPrice)+' kr · '+num(q.unitMetal),'met.')+
  metric('Koszt partii',num(q.credits)+' kr · '+num(q.metal),'met.')+metric('Jakość partii',num(q.quality),'%')+
  metric('Czas produkcji',q.mode==='Simulation'?num(q.hours):'0','h')+
  `<p class="sub">${q.estimated?'Koszty szacowane na podstawie modelu.':'Bazowe ceny katalogu Sim.'} Zakłady i jakość są uproszczeniem Workshop. ${q.mode==='Creative'?'Creative pomija koszty oraz wymagania technologiczne.':''}</p>`+
@@ -469,7 +481,7 @@ async function act(action,key){
  case 'settings':
   dialog('Ustawienia pracowni',`${inp('projectName','Nazwa pracowni',state.name)}
   ${inp('zoom','Rozmiar interfejsu [%]',uiSize,'number','min="75" max="160"')}
-  <p class="muted" style="overflow-wrap:anywhere">${esc(folder)}<br>Workshop ${catalog.version} · format 1 · Sim 04740505</p>
+  <p class="muted" style="overflow-wrap:anywhere">${esc(folder)}<br>Workshop ${catalog.version} · format ${state.schema} · Sim 04740505</p>
   <div class="actions">${btn('quit','Zakończ Workshop')+btn('restore','Przywróć kopię')+btn('configure','Zapisz','save','primary')}</div>`);break
  case 'configure':
   uiSize=await api('scale',{scale:Math.max(75,Math.min(160,Math.round(number('zoom'))))})
@@ -541,7 +553,7 @@ async function act(action,key){
  case 'balance':await write('balance',{credits:number('credits'),metal:number('metal')});break
  case 'lot':{
   const l=state.lots.find(x=>x.id===key),o=l.order
-  dialog('Partia '+key.slice(0,8),`<p>${esc(kLabel(findItem(l.revision)))} · ${o.mode} · ziarno ${o.seed}</p>
+  dialog('Partia '+key.slice(0,8),`<p>${esc(kLabel(stockItem(l.revision)))} · ${o.mode} · ziarno ${o.seed}</p>
   <div>${metric('Cena partii',num(o.credits),'kr')+metric('Zużycie',num(o.metal),'met.')+metric('Czas modelowy',num(o.hours),'h')}</div>
   ${l.ready>state.clock?btn('cancel','Anuluj i zwróć zasoby','','',key):
     inp('qty','Liczba sztuk',1,'number')+`<div class="grid2">${Object.entries({reserve:'Zarezerwuj',return:'Zwolnij',mount:'Zamontuj z rezerwacji',unmount:'Wymontuj'}).map(([k,t])=>btn(k,t,'','',key)).join('')}</div>`}`);break}
@@ -577,7 +589,7 @@ document.addEventListener('click',async e=>{
 })
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')$('#diagram')?.classList.remove('expanded')
- if(e.ctrlKey&&e.key==='s'&&!modal.open){e.preventDefault();metadata('release')}
+ if(e.ctrlKey&&e.key==='s'&&!modal.open){e.preventDefault();if($('#buildRoot'))$('#buildRoot [data-build=save]')?.click();else metadata('release')}
 })
 document.addEventListener('input',e=>{
  const el=e.target,k=el.dataset.param||el.dataset.slider
@@ -592,7 +604,7 @@ document.addEventListener('input',e=>{
   change();update(70)
  }
  if(el.id==='query')cards()
- if(['units','orderSeed','grade','mode','factory'].includes(el.id))refreshQuote()
+ if(['units','orderSeed','grade','mode','factory','supplyMode'].includes(el.id))refreshQuote()
  if(el.closest('#techList'))diffTech()
 })
 document.addEventListener('change',async e=>{

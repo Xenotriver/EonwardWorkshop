@@ -1,4 +1,4 @@
-# Workshop 0.2.5 · odbiór W0–W2.5
+# Workshop 0.4.0 · odbiór W0–W4
 
 ## Architektura i decyzje
 
@@ -25,6 +25,24 @@ Fizyka A/B pozostawia `Bench.Evaluate` jako punkt odniesienia W2. Identyczny pro
 - Impuls w obserwacji jest całką trapezową z próbek. W2 przyjmuje pierwszą próbkę także w chwili zero. Czasy nominalne nie uwzględniają wydłużenia pracy pozostałych komór po odcięciu jednej z nich. Brakuje modelu kolejnych awarii, redystrybucji paliwa i asymetrii ciągu.
 - W2.5 jest eksperymentem dla gry. Współczynniki mieszania, oscylacji, nagrzewania, zużycia i ryzyka są heurystyczne. Model nie rozwiązuje termochemii, przepływu przestrzennego, akustyki, naprężeń ani bilansu cieplnego układu chłodzenia. Wyniki nie potwierdzają wykonalności ani bezpieczeństwa rzeczywistej konstrukcji.
 
+## W3 · bilans ładunku
+
+[Generator](../Core/Payloads.cs) dobiera po jednej części z ośmiu gniazd. Funkcje zwiększają wymagania wobec aparatury i anteny. Jedna platforma, akumulator i pozostałe moduły obsługują obie funkcje. Warianty danego gniazda badane są według masy, a remisy rozstrzyga SplitMix64 z ziarnem projektu. Wyszukiwanie sprawdza gniazda w stałej kolejności i wycofuje niespełnione warianty. Nieudana próba nie zapisuje zmian.
+
+Moduły są układane wzdłuż wspólnej osi. Obrys transportowy używa największej średnicy z luzem 4 cm i sumy wysokości powiększonej o 2 cm na warstwę. Po rozłożeniu dochodzi rozpiętość paneli. Budżet uwzględnia moc szczytową, wybraną rezerwę, umowną degradację paneli i okres pracy w cieniu. Katalog, wymiary, masa, wymagania technologiczne i charakterystyki energetyczne służą eksperymentom w grze.
+
+## W4 · Saturn V i porównanie W2 z W2.5
+
+[Konfiguracja AS-506](../examples/saturn.json) nawiązuje do startu Apollo 11. Kolejność stopni i rodzaje napędu pochodzą z [NASA, Stages to Saturn, rozdział 1](https://www.nasa.gov/wp-content/uploads/static/history/SP-4206/ch1.htm). Nominalne wymiary, przybliżone masy materiałów pędnych, masę jednostki instrumentów i odniesienia ciągu przyjęto z [NASA, Apollo 11 Press Kit, s. 113 pliku PDF](https://science.nasa.gov/wp-content/uploads/2023/09/Apollo_11.pdf#page=113). Przeliczenia używają 0,45359237 kg na funt i 0,3048 m na stopę. Zestaw zawiera 5 × F-1, 5 × J-2, 1 × J-2 i IU, z wolnym mocowaniem.
+
+Geometria silników, współczynniki, zapas 1%, limity czasu, masy konstrukcji po wydzieleniu silników i łączników oraz wyposażenie mocowania są przybliżeniami Workshop. Jeden F-1 liczy się w magazynie jako jeden silnik. W zakresie geometrii W2 zastępuje go model z dwiema komorami. Dla J-2 lokalny katalog Workshop rozszerzono o syntetyczną parę LOX/LH₂. Nie zmieniono kodu gry. Domyślne 300 pkt zasilania w tym przykładzie dotyczy W2.5. Podane wyniki różnią się od osiągów historycznego pojazdu.
+
+[Bilans rakiety](../Core/Launch.cs) używa tych samych rewizji, warunków, wysokości i masy użytkowej po obu stronach. W każdym stopniu bierze nominalny punkt pracy silnika i sumuje przepływ, ciąg oraz masę zespołu. Zbiornik i limit czasu określają dostępny czas pracy. Rezerwa pozostaje w odrzucanym stopniu. Masa przenoszona uwzględnia górne stopnie przed ich zapłonem. Masa adaptera, IU i osłony pozostaje do końca. Model ziarna stałego używa danych silnika. Test dopasowania klastra jest koniecznym sprawdzeniem pola przekroju, bez układania poszczególnych dysz.
+
+TWR przyjmuje g = 9,80665 m/s². Idealne Δv to suma po stopniach z iloczynu efektywnej prędkości wylotowej i logarytmu stosunku mas przy zapłonie i odcięciu. Granicę masy ładunku wyznacza bisekcja z tolerancją 0,01 kg przy wymaganym Δv i minimalnym TWR pierwszego stopnia. Sprawdzenie średnicy, wysokości i mocowania pozostaje oddzielne. Model pomija tor lotu, opór atmosferyczny, straty grawitacyjne, przerwy w pracy i ponowny zapłon S-IVB. Status orbity to zawsze `NOT_SIMULATED`.
+
+Wykres nominalny używa stałego przepływu i ciągu dla każdego stopnia. Szansa pracy bez zdarzenia jest poglądowym iloczynem niezależnych pełnych prób silników w ich profilach testowych. Nie prognozuje niezawodności misji. Zdarzenia z hamowni nie zmieniają nominalnego toru na wykresie Δv.
+
 ## Budowanie
 
 W katalogu repozytorium z SDK .NET 8 (sprawdzono 8.0.428) wykonaj poniższe polecenia. Pierwsze przywrócenie pakietów wymaga dostępu do NuGet.
@@ -35,7 +53,7 @@ dotnet publish -c Release -r win-x64 --self-contained true --no-restore -p:Publi
 dotnet publish -c Release -r linux-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o out/linux-x64
 ```
 
-Skopiuj Workshop.exe i Workshop do jednego katalogu z prawem zapisu, obok [instrukcji](start.md) i [opisu CLI](cli.md). Dane użytkownika nie wchodzą do dystrybucji.
+Skopiuj Workshop.exe i Workshop do jednego katalogu z prawem zapisu, obok [instrukcji](start.md), [opisu CLI](cli.md) i trzech plików z [examples](../examples). Dane użytkownika nie wchodzą do dystrybucji.
 
 ## Próby automatyczne
 
@@ -44,8 +62,10 @@ Wymagany jest Node.js (sprawdzono 24.20.0) tylko do uruchamiania testów. Test U
 ```sh
 node tests/check.mjs out/win-x64/Workshop.exe
 node tests/physics.mjs out/win-x64/Workshop.exe
+node tests/assembly.mjs out/win-x64/Workshop.exe
 npm install --no-save --no-package-lock --ignore-scripts playwright-core
 node tests/ui.mjs out/win-x64/Workshop.exe
+node tests/assembly-ui.mjs out/win-x64/Workshop.exe
 ```
 
 Na Linuksie zamień ścieżkę programu na out/linux-x64/Workshop i nadaj uprawnienie do wykonania. Aby sprawdzić liczby niezależnie, ustaw GameSim na ścieżkę do katalogu Sim wskazanego wyżej commitu gry, zbuduj pomocniczy projekt i przekaż plik odniesienia jako drugi argument.
@@ -82,6 +102,14 @@ Wybierz [przykład czterech komór](physics.png), ziarno 42, pełny cykl, materi
 - [Seria wtrysku](injection.png) od 3,8 do 3,9 bar podnosi szansę pełnej pracy o 14 pp w W2 i ok. 0,39 pp w W2.5. Zmiana cylindra z 763 × 114 na 381,5 × 456 mm zachowuje objętość cylindra i L* w W2. W2.5 rozróżnia ich proporcje.
 - Testy objęły 10 presetów W2 z oddzielną referencją Sim, oba modele w CLI i przez HTTP, zmianę chłodzenia, materiału, zużycia i zasilania, lokalną utratę komory oraz wspólne wyłączenie. Na kopii pracowni z 0.2.0 odtworzono 15 istniejących prób i sprawdzono, że dopisanie A/B zachowuje wszystkie stare wyniki.
 - W Edge sprawdzono przejście z Hamowni, przykład, wykresy, błędne punkty, pobieranie CSV i JSON, zapis i ponowne otwarcie eksperymentu oraz podstawową ścieżkę projektowania i produkcji W2.
+
+## Odbiór W3 i W4 na Windows x64
+
+- [Ładunek](payload.png) dla łączności z telewizją przy ziarnie 42 i profilu 1969 ma 113 kg, średnicę 0,90 m i 4,12 m po rozłożeniu. Przeszły testy blokady anteny, błędnych założeń, ograniczenia liczby prób, edycji po imporcie i produkcji dwóch sztuk.
+- [Saturn V bez ładunku](saturn.png) w W2 / W2.5 uzyskał masę startową 2848,61 / 2851,95 t, TWR 1,30 / 1,28, idealne Δv 17 717 / 17 297 m/s oraz łączny czas pracy 932,39 / 917,40 s. [Wykres i bilans wybranego stopnia](budget.png). Zmiana założeń W2.5 pozostawiła W2 bez zmian.
+- Przetestowano zbyt szeroki i zbyt ciężki ładunek, niezgodne paliwo, złącze, separację, limit czasu, pojedynczy brak wyniku oraz podwojenie liczby silników. Odmowa przy 17 z 18 potrzebnych J-2 pozostawiła cały zapis bez zmian. Po uzupełnieniu 15 F-1 i 18 J-2 powstały trzy rakiety. Sprawdzono anulowanie kolejki i rozliczenie braków.
+- Test Edge w osobnym profilu objął przypięcie ładunku, kopiowanie stopni, eksport, produkcję, magazyn i ponowne otwarcie programu. Skrypt PowerShell dwukrotnie załadował te same dane bez duplikatów. Paczka przeniesiona do pustego katalogu Windows odtworzyła identyczny raport z CLI i zachowała pusty magazyn.
+- Na kopii projektu formatu 1 sprawdzono odtworzenie 27 wcześniejszych prób, zapis formatu 2 i zachowanie wszystkich wcześniejszych danych przy dodawaniu AS-506.
 
 ## Do sprawdzenia na Lubuntu
 
