@@ -7,7 +7,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);Workspace/**;out/**;tests/**</DefaultItemExcludes>
     <EnableDefaultContentItems>false</EnableDefaultContentItems>
     <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
-    <Version>0.6.0</Version>
+    <Version>0.7.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="ui/*" />

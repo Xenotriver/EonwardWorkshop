@@ -93,7 +93,7 @@ export function mountAssembly({main,catalog,state,api,esc,num,ic,download,error,
    if(t==='parts')return d.main==='simple'?'<p class="sub">Prosty ładunek testowy ma stałe wymiary. Aby wybrać części, zmień funkcję główną.</p>':
     `<small>Zablokuj część, aby zachować ją przy ponownym generowaniu.</small>`+
     Object.entries(catalog.slots).map(([k,v])=>`<div class="row end">
-    ${pick('parts.'+k,v,Object.fromEntries(catalog.modules.filter(x=>x.slot===k).map(x=>[x.id,x.label+' · '+x.kg+' kg'])))}
+    ${pick('parts.'+k,v,Object.fromEntries(catalog.modules.filter(x=>x.slot===k).map(x=>[x.id,x.label+' · '+x.kg+' kg'+(state.draft.profile.access?.blocked.includes('part:'+x.id)?' · blokada W7':'')])))}
     <label class="lock"><input type="checkbox" data-lock="${k}" ${d.locks.includes(k)?'checked':''}> Stała</label></div>`).join('')+btn('generate','Generuj pozostałe','refresh','primary')
    return pick('main','Funkcja główna',{...catalog.functions,simple:'Ładunek testowy'})+
     (d.main==='simple'?input('massKg','Masa','kg')+pair(input('widthM','Średnica','m'),input('heightM','Wysokość','m')):

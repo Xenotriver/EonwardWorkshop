@@ -1,5 +1,6 @@
 import {engine as sketch,plot} from './drawing.js'
 import {mountPhysics} from './physics.js'
+import {mountResearch} from './research.js'
 import {mountSettlement} from './settlement.js'
 import {mountAssembly} from './assembly.js'
 const engine=(design,p,fire)=>sketch(design,p,fire,catalog.taperRatio)
@@ -43,7 +44,7 @@ const empty=t=>`<div class="placeholder">${t}</div>`
 const val=k=>$('#'+k).value, number=k=>Number(val(k))
 const main=$('#main'),modal=$('#modal'),saveLabel=$('#saveState')
 let catalog,folder,state,draft,report,version,dirty=false,section='engine',panel='shape',chart='thrustN',trial,lib='preset',compareKey,abort,timer,saveTimer,seq=0,flight,revisionKey,uiSize=100
-const names={engine:'Silniki',test:'Hamownia',physics:'Fizyka A/B',payload:'Ładunki',rocket:'Rakiety',grid:'Budynki',factory:'Kolonia',book:'Biblioteka',box:'Magazyn'}
+const names={engine:'Silniki',test:'Hamownia',physics:'Fizyka A/B',payload:'Ładunki',rocket:'Rakiety',grid:'Budynki',factory:'Kolonia',graph:'Technologie',book:'Biblioteka',box:'Magazyn'}
 const arch={PressureFed:'Ciśnieniowy',TurbopumpOpenExhaust:'Turbopompowy',SolidMotor:'Stałopaliwowy'}
 const curves={flat:'Płaska',boost:'Wzmocniony start',taper:'Malejąca',spike:'Impuls'}
 const fields={
@@ -126,6 +127,11 @@ function render(sourceId=''){
  clearInterval(flight)
  if(!dirty)saveLabel.textContent='Zapisano lokalnie'
  shell()
+ if(section==='graph'){
+   mountResearch({main,state,catalog,esc,ic,api,toast,error,download,saveLabel,id,fields,
+     refresh:async()=>{await reload();shell();return state}})
+   return
+ }
  if(section==='grid'||section==='factory'){
    mountSettlement({main,catalog,state,api,esc,num,ic,download,error,header,id,toast,section,saveLabel,
      refresh:async()=>{await reload();return state}})
@@ -147,10 +153,12 @@ function slider(key){
  let {min,max}=limits
  if(draft.lab&&['chamberDiameterMm','exitDiameterMm'].includes(key))max=20000
  if(key==='exitDiameterMm')min=Math.min(max-1,Math.max(min,draft.design.throatDiameterMm+1))
+ const band=draft.profile.access?.bands.find(b=>b.field===key)
  const pct=Math.min(100,Math.max(0,100*(v-min)/(max-min)))
  return `<div class="param"><div class="row"><label for="n-${key}">${label}</label>
  <div class="num"><input id="n-${key}" type="number" step="${step}" value="${v}" data-param="${key}">${u}</div></div>
- <input aria-label="${label} · suwak" data-slider="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${v}" style="--pct:${pct}%"></div>`
+ <input aria-label="${label} · suwak" data-slider="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${v}" style="--pct:${pct}%">
+ ${band?'<small class="aqua">Profil W7 · '+num(band.min)+'–'+num(band.max)+' '+u+'</small>':''}</div>`
 }
 const designSelect=(k,t,o,v=draft.design[k])=>select('d-'+k,t,o,v)
 function controls(){
@@ -264,7 +272,7 @@ function chartView(fraction=1){
 }
 function profileWindow(){
  const pr=draft.profile
- dialog('Profil technologiczny',`<p class="muted">Rok jest etykietą. O dostępności decydują odblokowania. Profile startowe są testowe.</p>
+ dialog('Profil technologiczny',`<p class="muted">Badania i budynki uwzględniają rok. Profil z W7 zachowuje ograniczenia części i parametrów. Profile startowe są testowe.</p>
  ${select('baseProfile','Wybierz bazę',Object.fromEntries(state.profiles.map(p=>[p.id,p.name])),pr.id)}
  <div class="grid2">${inp('pName','Nazwa wariantu',pr.name+' · kopia')+inp('pYear','Rok',pr.year,'number')}</div>
  <div id="techList" class="grid2"></div><div id="changes" class="sub"></div>
@@ -482,7 +490,7 @@ async function act(action,key){
  case 'profile':profileWindow();break
  case 'switch':await write('switch',{id:val('baseProfile')});trial=null;render();break
  case 'addProfile':
-  await write('profile',{profile:{id:'',year:number('pYear'),name:val('pName'),tech:getTech()}})
+  await write('profile',{profile:{id:'',year:number('pYear'),name:val('pName'),tech:getTech(),access:state.profiles.find(p=>p.id===val('baseProfile'))?.access}})
   trial=null;render();break
  case 'settings':
   dialog('Ustawienia pracowni',`${inp('projectName','Nazwa pracowni',state.name)}
@@ -595,7 +603,7 @@ document.addEventListener('click',async e=>{
 })
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')$('#diagram')?.classList.remove('expanded')
- if(e.ctrlKey&&e.key==='s'&&!modal.open){e.preventDefault();if($('#settlement'))$('#settlement [data-save]')?.click();else if($('#buildRoot'))$('#buildRoot [data-build=save]')?.click();else metadata('release')}
+ if(e.ctrlKey&&e.key==='s'&&!modal.open){e.preventDefault();if($('#research'))$('#research [data-r=save]').click();else if($('#settlement'))$('#settlement [data-save]')?.click();else if($('#buildRoot'))$('#buildRoot [data-build=save]')?.click();else metadata('release')}
 })
 document.addEventListener('input',e=>{
  const el=e.target,k=el.dataset.param||el.dataset.slider

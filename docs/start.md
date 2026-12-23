@@ -1,8 +1,10 @@
-# Eonward Workshop 0.6.0
+# Eonward Workshop 0.7.0
 
-Samodzielna pracownia silników, ładunków, rakiet, budynków i kolonii dla Windows i Linuksa x64. Działa offline w ciemnym motywie. Wersję 0.6.0 uruchomiono na Debianie 13 z Chromium. Pozostają próby na Windowsie i Lubuntu.
+Samodzielna pracownia silników, ładunków, rakiet, budynków i kolonii dla Windows i Linuksa x64. Działa offline w ciemnym motywie. Wersję 0.7.0 uruchomiono na Debianie 13 z Chromium. Pozostają próby na Windowsie i Lubuntu.
 
-Przed aktualizacją zachowaj kopię Workspace. Pierwszy zapis w 0.6.0 przenosi projekt z formatu 1 lub 2 do formatu 3. Starsze wersje wymagają kopii sprzed aktualizacji.
+Przed aktualizacją zachowaj kopię Workspace. Pierwszy zapis w 0.7.0 przenosi projekt z formatu 1, 2 lub 3 do formatu 4. Starsze wersje wymagają kopii sprzed aktualizacji.
+
+W zakładce **Technologie** kliknij **Turbopompy**, porównaj warianty A i B, a potem otwórz **Profil W1**. **Zapisz szkic** zachowuje pracę nad grafem, a **Zapisz i aktywuj profil** tworzy nową wersję profilu do użycia w edytorach. [Instrukcja edytora badań](technologie.md).
 
 W zakładce **Kolonia** wybierz **PLAY**. Postaw w jednym rzędzie elektrownię, tlenownię i magazyn w odstępach dwóch pól. Kliknij tlenownię, aby zobaczyć dostawców i odbiorców. [Instrukcja budowy i porównania wariantów](kolonia.md).
 

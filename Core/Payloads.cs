@@ -81,6 +81,8 @@ public static class Payloads
         {
             var part=fitted.FirstOrDefault(x=>x.Slot==slot);
             if(part==null){notes.Add(new("MISSING",slot,label+" · wybierz podzespół.",true));continue;}
+            if(profile.Access?.Blocks("part:"+part.Id)==true)
+                notes.Add(new("TECH",slot,"Profil W7 blokuje część „"+part.Label+"”.",true));
             if(part.Tech!=null&&!profile.Tech.Contains(part.Tech))
                 notes.Add(new("TECH",slot,label+" wymaga technologii „"+Bench.Technologies[part.Tech]+"”.",true));
             var unit=slot switch {"solar" or "thermal"=>" W","battery"=>" Wh","bus"=>" kg",_=>" pkt"};

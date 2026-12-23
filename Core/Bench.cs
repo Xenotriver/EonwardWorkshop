@@ -12,7 +12,7 @@ public class Fault(string code, string field, string message) : Exception(messag
 
 public static class Data
 {
-    public const string App = "0.6.0";
+    public const string App = "0.7.0";
     public const string SimVersion = "04740505667893b1e7fb7e515b658d12b24b6974";
     public const string Model = "Sim.Hardware@" + SimVersion + "+lab1";
     public static readonly JsonSerializerOptions Json = new()
@@ -31,7 +31,7 @@ public static class Data
     }
 }
 
-public record Profile(string Id, string Name, int Year, string[] Tech);
+public record Profile(string Id, string Name, int Year, string[] Tech, [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Access? Access=null);
 public record Reference(string Source = "", string Conditions = "", double? ThrustKn = null,
     double? Seconds = null, string Origin = "estimate");
 public record Blueprint(string Id, string Name, int Year, string Family, string? Preset,
@@ -91,6 +91,7 @@ public static class Bench
             && (p.Id is "early" or "late" || Guid.TryParseExact(p.Id,"N",out _))
             && p.Tech.All(Technologies.ContainsKey) && p.Tech.Distinct().Count()==p.Tech.Length,
             "PROFILE","profile","Niepoprawny profil technologii.");
+        p.Access?.Check();
     }
     public static void CheckSpec(Blueprint spec)
     {
@@ -145,6 +146,14 @@ public static class Bench
                 ? $"{prop.Value} → {norm.GetProperty(field)}" : "wartość niezgodna z katalogiem";
             notes.Add(new(extra?"EXTRAPOLATION":"NORMALIZATION",field,
                 $"Sim: {detail}. "+(extra?"LAB używa wpisanej wartości poza zakresem gry.":"Odmowa zmiany wejścia. Sprawdź zakres i jednostkę."),!extra));
+        }
+        foreach(var band in spec.Profile.Access?.Bands ?? [])
+        {
+            if (solid && band.Field is "chamberPressureBar" or "chamberDiameterMm" or "pumpMarginPercent") continue;
+            var value=raw.GetProperty(band.Field).GetDouble();
+            if (band.Field=="chamberPressureBar" && value>40 && !spec.Profile.Tech.Contains("high")) continue;
+            if(value<band.Min || value>band.Max)
+                notes.Add(new("TECH",band.Field,$"Profil W7 · {band.Field} {band.Min}–{band.Max} {band.Unit}."));
         }
         foreach(var key in Required(spec).Except(spec.Profile.Tech))
             notes.Add(new("TECH",key,"Produkcja wymaga technologii „"+Technologies[key]+"”."));

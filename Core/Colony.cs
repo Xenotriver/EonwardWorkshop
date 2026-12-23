@@ -29,6 +29,9 @@ public partial class Project
     {
         var variant = Site(item.Site).Variant;
         var spec = Buildings.Resolve(variant with { Environment = hex.World, Level = item.Upgrade ? 2 : variant.Level }).Spec;
+        Data.Check(hex.Profile.Access?.Blocks("variant:"+item.Site)!=true,"TECH","site","Profil W7 blokuje wariant "+spec.Name+".");
+        Data.Check(spec.OxygenPerHour==0 || hex.Profile.Access?.Blocks("recipe:oxygen")!=true,
+            "TECH","recipe","Profil W7 blokuje produkcję tlenu.");
         Data.Check(hex.World.Biome != spec.ForbiddenBiome, "BIOME", "world.biome", $"Zakaz budowy · {hex.World.Biome}.");
         Data.Check(hex.Profile.Year >= spec.Year, "TECH", "profile.year", $"Wymagany profil od {spec.Year} r.");
         return spec;

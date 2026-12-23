@@ -31,12 +31,14 @@ try
     if(action is "help" or "--help" or "-h")
     {
         Console.WriteLine("""
-        Eonward Workshop 0.6.0 | schema 1/2/3 | Sim 04740505
+        Eonward Workshop 0.7.0 | schema 1/2/3/4 | Sim 04740505
         Workshop [serve|init|list|validate|evaluate|draft|profile|switch|release|export|import|
                   quote|produce|reserve|return|mount|unmount|cancel|advance|balance|test|sweep|
                   physics|compare|trial|replay|restore|catalog|version|
                   payload|generate|rocket|save-build|pack|unpack|saturn|building|building-compare|save-building|
-                  colony|save-scenario|complex|save-complex|settlement-pack|settlement-unpack]
+                  colony|save-scenario|complex|save-complex|settlement-pack|settlement-unpack|
+                  tech-validate|tech-explain|tech-save|tech-profile|tech-export|tech-import]
+          --study 0|1     tech-explain --id NODE
           --workspace DIR --file INPUT.json --json JSON --id ID --out OUTPUT.json --dry-run
           --units X --mode Instant|Simulation|Creative --seed N --transaction ID --source stock|fill|build
           --hours N --name NAME     serve --no-open
@@ -46,6 +48,7 @@ try
     }
     object Catalog()=>new {version=Data.App,model=Data.Model,candidate=Physics.Model,taperRatio=Physics.TaperRatio,
         physicsOptions=new PhysicsOptions(),physicsExample=Physics.Example,profiles=new[]{Bench.Early,Bench.Late},
+        research=new {Research.Model,Research.Example,Research.Units},
         settlement=new {Buildings.Model,Buildings.CellMeters,Buildings.Samples,Buildings.Worlds,Buildings.Visuals,Project.Width,Project.Height},
         modules=Payloads.Parts,functions=Payloads.Functions,slots=Payloads.Slots,assemblyModel=Project.AssemblyModel,
         presets=EnginePresetCatalogue.All.Select((p,i)=>Bench.Preset(p,Bench.Late) with {Id=(i+1).ToString("x32")}),
@@ -57,25 +60,26 @@ try
     {
         object output;
         if(action=="catalog") output=Catalog();
-        else if(action=="version") output=new {app=Data.App,schema=3,settlementModel=Buildings.Model,model=Data.Model,candidate=Physics.Model,assemblyModel=Project.AssemblyModel};
+        else if(action=="version") output=new {app=Data.App,schema=4,researchModel=Research.Model,settlementModel=Buildings.Model,model=Data.Model,candidate=Physics.Model,assemblyModel=Project.AssemblyModel};
         else
         {
             var raw=Option("file") is string file ? File.ReadAllText(file):Option("json")??"{}";
             using var doc=JsonDocument.Parse(raw);
             var request=action=="saturn"&&doc.RootElement.TryGetProperty("engines",out _)
                 ?new Request(Example:Data.Read<Saturn>(raw)):doc.RootElement.TryGetProperty("kind",out _) ?
+                action=="tech-import"?new Request(ResearchPack:Data.Read<ResearchPack>(raw)):
                 action=="settlement-unpack"?new Request(SettlementPack:Data.Read<SettlementPack>(raw)):
                 action=="unpack"?new Request(Bundle:Data.Read<Bundle>(raw)):new Request(Package:Data.Read<Package>(raw)):Data.Read<Request>(raw);
             request=request with { Action=action, DryRun=request.DryRun || args.Contains("--dry-run"),
                 Id=Option("id")??request.Id,Name=Option("name")??request.Name,Mode=Option("mode")??request.Mode,
                 Transaction=Option("transaction")??request.Transaction,Source=Option("source")??request.Source,
                 Units=int.Parse(Option("units")??request.Units.ToString()), Hours=long.Parse(Option("hours")??request.Hours.ToString()),
-                Seed=int.Parse(Option("seed")??request.Seed.ToString()) };
+                Study=int.Parse(Option("study")??request.Study.ToString()),Seed=int.Parse(Option("seed")??request.Seed.ToString()) };
             using var cancel=new CancellationTokenSource();
             Console.CancelKeyPress+=(_,e)=>{e.Cancel=true;cancel.Cancel();};
             var response=JsonSerializer.SerializeToElement(store.Execute(request,cancel.Token),Data.Json);
             output=response.GetProperty("value");
-            if(action=="validate" && ((JsonElement)output).TryGetProperty("valid",out var valid) && !valid.GetBoolean())
+            if(action is "validate" or "tech-validate" && ((JsonElement)output).TryGetProperty("valid",out var valid) && !valid.GetBoolean())
             {
                 Console.WriteLine(Data.Encode(output));
                 return 2;
@@ -105,7 +109,7 @@ try
         http.Response.Headers["X-Content-Type-Options"]="nosniff";
         await next();
     });
-    foreach(var asset in new[]{"index.html","style.css","app.js","drawing.js","physics.js","assembly.js","vehicle.js","build.css","settlement.css","settlement.js","colony.js","icon.svg"})
+    foreach(var asset in new[]{"index.html","style.css","app.js","drawing.js","physics.js","assembly.js","vehicle.js","build.css","settlement.css","settlement.js","colony.js","research.css","research.js","icon.svg"})
     {
         var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Workshop.ui."+asset)!;
         using var reader=new StreamReader(stream);

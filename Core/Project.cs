@@ -15,7 +15,7 @@ public record Lot(string Id, string Revision, Quote Order, long Ready, int Reser
 
 public partial class Project
 {
-    public int Schema {get;set;}=3;
+    public int Schema {get;set;}=4;
     public string Name {get;set;}="Moja pracownia";
     public long Version {get;set;}
     public Blueprint Draft {get;set;}=Bench.Preset(EnginePresetCatalogue.Find("v2_a4_model39")!,Bench.Late);
@@ -32,9 +32,10 @@ public partial class Project
         ?? throw new Fault("MISSING","revision","Nie znaleziono rewizji.");
     public void Validate()
     {
-        Data.Check(Schema is 1 or 2 or 3,"SCHEMA","schema","Nieobsługiwany format projektu.");
+        Data.Check(Schema is 1 or 2 or 3 or 4,"SCHEMA","schema","Nieobsługiwany format projektu.");
         Bench.CheckSpec(Draft);
         CheckSettlements();
+        Research.CheckShape(ResearchDraft);
         Data.Check(Library.Select(r=>r.Key).Distinct().Count()==Library.Count,"DUPLICATE","library","Powielone rewizje.");
         foreach(var r in Library) ValidateRevision(r);
         Data.Check(Builds.Select(b=>b.Key).Distinct().Count()==Builds.Count,"DUPLICATE","builds","Powielone projekty.");
@@ -164,19 +165,23 @@ public record Request(string Action="", string Id="", string Name="", Blueprint?
     PhysicsOptions? Options=null,Payload? Payload=null,Rocket? Rocket=null,Bundle? Bundle=null,
     string Source="fill",int Limit=1000,Saturn? Example=null,
     Variant? Variant=null,Variant? Other=null,Hex? Hex=null,Operation? Operation=null,
-    Scenario? Scenario=null,SettlementPack? SettlementPack=null);
+    Scenario? Scenario=null,SettlementPack? SettlementPack=null,
+    ResearchGraph? Graph=null,ResearchPack? ResearchPack=null,int Study=0);
 
 public static class Commands
 {
     public static bool Writes(Request q) => q.Action is "init" or "draft" or "profile" or "switch" or "release"
         or "import" or "produce" or "advance" or "reserve" or "return" or "mount" or "unmount"
         or "cancel" or "test" or "sweep" or "balance" or "rename" or "restore" or "compare"
-        or "save-build" or "saturn" or "unpack" or "save-building" or "save-complex" or "save-scenario" or "settlement-unpack";
+        or "save-build" or "saturn" or "unpack" or "save-building" or "save-complex" or "save-scenario" or "settlement-unpack"
+        or "tech-save" or "tech-import" or "tech-profile";
     public static object Run(Project p,Request q,CancellationToken cancel)
     {
         var spec=q.Spec??p.Draft;
         switch(q.Action)
         {
+            case "tech-save": case "tech-import": case "tech-export": case "tech-validate":
+            case "tech-explain": case "tech-profile": return p.ResearchCommand(q);
             case "init": case "rename":
                 if(q.Name.Trim().Length>0) p.Name=q.Name.Trim();
                 return new {p.Name,p.Schema};
