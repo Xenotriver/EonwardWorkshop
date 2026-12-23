@@ -1,5 +1,6 @@
 import {engine as sketch,plot} from './drawing.js'
 import {mountPhysics} from './physics.js'
+import {mountSettlement} from './settlement.js'
 import {mountAssembly} from './assembly.js'
 const engine=(design,p,fire)=>sketch(design,p,fire,catalog.taperRatio)
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
@@ -42,7 +43,7 @@ const empty=t=>`<div class="placeholder">${t}</div>`
 const val=k=>$('#'+k).value, number=k=>Number(val(k))
 const main=$('#main'),modal=$('#modal'),saveLabel=$('#saveState')
 let catalog,folder,state,draft,report,version,dirty=false,section='engine',panel='shape',chart='thrustN',trial,lib='preset',compareKey,abort,timer,saveTimer,seq=0,flight,revisionKey,uiSize=100
-const names={engine:'Silniki',test:'Hamownia',physics:'Fizyka A/B',payload:'Ładunki',rocket:'Rakiety',book:'Biblioteka',box:'Magazyn'}
+const names={engine:'Silniki',test:'Hamownia',physics:'Fizyka A/B',payload:'Ładunki',rocket:'Rakiety',grid:'Budynki',factory:'Kolonia',book:'Biblioteka',box:'Magazyn'}
 const arch={PressureFed:'Ciśnieniowy',TurbopumpOpenExhaust:'Turbopompowy',SolidMotor:'Stałopaliwowy'}
 const curves={flat:'Płaska',boost:'Wzmocniony start',taper:'Malejąca',spike:'Impuls'}
 const fields={
@@ -77,7 +78,7 @@ async function request(action,data={},signal){
  const r=await fetch('/api',{method:'POST',headers:{'X-Workshop':$('meta[name=session]').content,'Content-Type':'application/json'},body:JSON.stringify({action,...data}),signal})
  if(!r.ok){
   const fault=await r.json().catch(()=>({}))
-  throw new Error(fault.message?fault.code+' · '+fault.message:'Nie udało się połączyć z Workshop.')
+  throw new Error(fault.message?fault.code+' · '+(fault.field||'')+' · '+fault.message:'Nie udało się połączyć z Workshop.')
  }
  return action==='ping'?{}:r.json()
 }
@@ -125,6 +126,11 @@ function render(sourceId=''){
  clearInterval(flight)
  if(!dirty)saveLabel.textContent='Zapisano lokalnie'
  shell()
+ if(section==='grid'||section==='factory'){
+   mountSettlement({main,catalog,state,api,esc,num,ic,download,error,header,id,toast,section,saveLabel,
+     refresh:async()=>{await reload();return state}})
+   return
+ }
  if(section==='rocket'||section==='payload'){
    mountAssembly({main,catalog,state,api,esc,num,ic,download,error,header,id,toast,production,kind:section,
     saveLabel,refresh:async()=>{await reload();return state}})
@@ -589,7 +595,7 @@ document.addEventListener('click',async e=>{
 })
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')$('#diagram')?.classList.remove('expanded')
- if(e.ctrlKey&&e.key==='s'&&!modal.open){e.preventDefault();if($('#buildRoot'))$('#buildRoot [data-build=save]')?.click();else metadata('release')}
+ if(e.ctrlKey&&e.key==='s'&&!modal.open){e.preventDefault();if($('#settlement'))$('#settlement [data-save]')?.click();else if($('#buildRoot'))$('#buildRoot [data-build=save]')?.click();else metadata('release')}
 })
 document.addEventListener('input',e=>{
  const el=e.target,k=el.dataset.param||el.dataset.slider

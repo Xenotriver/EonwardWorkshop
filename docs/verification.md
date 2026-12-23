@@ -1,4 +1,6 @@
-# Workshop 0.4.0 · odbiór W0–W4
+# Workshop · weryfikacja
+
+[W5 i W6 · wyniki, ograniczenia i procedura PLAY dla wersji 0.6.0](kolonia.md). Wcześniejsze wyniki Windows dotyczą wersji do 0.4.0.
 
 ## Architektura i decyzje
 
@@ -53,7 +55,7 @@ dotnet publish -c Release -r win-x64 --self-contained true --no-restore -p:Publi
 dotnet publish -c Release -r linux-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o out/linux-x64
 ```
 
-Skopiuj Workshop.exe i Workshop do jednego katalogu z prawem zapisu, obok [instrukcji](start.md), [opisu CLI](cli.md) i trzech plików z [examples](../examples). Dane użytkownika nie wchodzą do dystrybucji.
+Skopiuj Workshop.exe i Workshop do jednego katalogu z prawem zapisu, obok [instrukcji](start.md), [opisu CLI](cli.md) i czterech plików z [examples](../examples). Dane użytkownika nie wchodzą do dystrybucji.
 
 ## Próby automatyczne
 
@@ -61,10 +63,12 @@ Wymagany jest Node.js (sprawdzono 24.20.0) tylko do uruchamiania testów. Test U
 
 ```sh
 node tests/check.mjs out/win-x64/Workshop.exe
+node tests/colony.mjs out/win-x64/Workshop.exe
 node tests/physics.mjs out/win-x64/Workshop.exe
 node tests/assembly.mjs out/win-x64/Workshop.exe
 npm install --no-save --no-package-lock --ignore-scripts playwright-core
 node tests/ui.mjs out/win-x64/Workshop.exe
+node tests/colony-ui.mjs out/win-x64/Workshop.exe
 node tests/assembly-ui.mjs out/win-x64/Workshop.exe
 ```
 

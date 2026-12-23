@@ -12,7 +12,7 @@ public class Fault(string code, string field, string message) : Exception(messag
 
 public static class Data
 {
-    public const string App = "0.4.0";
+    public const string App = "0.6.0";
     public const string SimVersion = "04740505667893b1e7fb7e515b658d12b24b6974";
     public const string Model = "Sim.Hardware@" + SimVersion + "+lab1";
     public static readonly JsonSerializerOptions Json = new()

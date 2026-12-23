@@ -1,8 +1,10 @@
-# Eonward Workshop 0.4.0
+# Eonward Workshop 0.6.0
 
-Samodzielna pracownia silników, ładunków i rakiet dla Windows i Lubuntu x64. Działa offline w ciemnym motywie. Wersję Windows x64 sprawdzono w Edge. Na Lubuntu pozostaje próba uruchomienia.
+Samodzielna pracownia silników, ładunków, rakiet, budynków i kolonii dla Windows i Linuksa x64. Działa offline w ciemnym motywie. Wersję 0.6.0 uruchomiono na Debianie 13 z Chromium. Pozostają próby na Windowsie i Lubuntu.
 
-Przy aktualizacji zachowaj kopię Workspace. Pierwszy zapis w 0.4.0 przenosi projekt do formatu 2. Stare próby zachowują swoje dane. Do wersji 0.2.5 wrócisz z kopią projektu w formacie 1.
+Przed aktualizacją zachowaj kopię Workspace. Pierwszy zapis w 0.6.0 przenosi projekt z formatu 1 lub 2 do formatu 3. Starsze wersje wymagają kopii sprzed aktualizacji.
+
+W zakładce **Kolonia** wybierz **PLAY**. Postaw w jednym rzędzie elektrownię, tlenownię i magazyn w odstępach dwóch pól. Kliknij tlenownię, aby zobaczyć dostawców i odbiorców. [Instrukcja budowy i porównania wariantów](kolonia.md).
 
 ## Uruchamianie wydania przenośnego
 

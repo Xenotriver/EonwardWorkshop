@@ -2,7 +2,11 @@
 
 Osobna aplikacja do projektowania zawartości [Eonward](https://github.com/Xenotriver/SpaceProgramManager), testowania interfejsu i sprawdzania granic modeli gry. Praca offline na Windowsie i Lubuntu, jeden przenośny katalog danych i stały ciemny motyw.
 
-**0.4.0 · W0–W4** — edytory silników, satelitów i rakiet, hamownia, porównanie W2 z W2.5, profile, produkcja, magazyn i CLI. Wersję Windows x64 przetestowano w Edge. Wydanie Linux x64 wymaga próby na Lubuntu. Importer gry pozostał w W10.
+**0.6.0 · W5 i W6** — edytor budynków, warianty środowiskowe, budowa kolonii w dwóch trybach i eksport kompleksów. Wersję Linux x64 sprawdzono na Debianie 13. Próby na Windowsie i Lubuntu są jeszcze przed nami. Przed pierwszym zapisem zachowaj kopię Workspace w poprzednim formacie.
+
+[Próba tlenowa i model kolonii](docs/kolonia.md) · [Przykładowy heks](examples/colony.json)
+
+![Próba tlenowa w trybie PLAY](docs/colony.png)
 
 [Start i eksperyment 10 m](docs/start.md) · [Skrypty i CLI](docs/cli.md) · [Budowanie i testy](docs/verification.md)
 
