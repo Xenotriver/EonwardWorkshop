@@ -104,3 +104,30 @@ $trial = & $w compare --json $json | ConvertFrom-Json
 - `evaluate` oblicza podgląd. `test` zapisuje pojedynczą próbę. `sweep` przyjmuje do 500 wartości i zachowuje ich kolejność. `trial --id` pobiera zapisaną próbę, a `replay --id` ponownie oblicza wynik z wejść tej samej wersji modelu. Pełny JSON próby można przenieść razem z projektem. Przycisk importu w bibliotece przyjmuje wyłącznie paczki definicji silników.
 - `quote` i `produce` wymagają klucza rewizji. Tryby to Creative, Instant i Simulation. W JSON można wskazać `factory` A lub B i `grade` standard lub premium. `balance` ustawia zasoby scenariusza przez pola `credits` i `metal`. `advance --hours 24` przesuwa zegar. Polecenia `reserve`, `return`, `mount`, `unmount` wymagają identyfikatora partii i liczby sztuk. `cancel --id` anuluje oczekującą partię.
 - Projekty mają lokalną blokadę zapisu i licznik `version`. Wysyłając go w żądaniu, można zapobiec nadpisaniu późniejszej zmiany. Po zapisie z CLI odśwież otwartą kartę Workshop przed dalszymi zmianami.
+
+## Budynki i kolonia · 0.6.0
+
+Przykład dla Bash z nowym katalogiem i plikiem [colony.json](../examples/colony.json). W wydaniu przenośnym plik jest też obok programu.
+
+```sh
+export WORKSHOP_HOME="$PWD/Próba tlenowa"
+./Workshop init
+./Workshop building --id lab
+./Workshop colony --file examples/colony.json
+./Workshop save-complex --name "Zakład A" --file examples/colony.json
+```
+
+Użyj zwróconego pola `key` jako wartości `--id` w poleceniach `complex` i `settlement-pack`. Wskaż nową ścieżkę przez `--out zaklad.json`. Na drugiej maszynie wykonaj `settlement-unpack --file zaklad.json --dry-run`, po czym powtórz bez flagi próbnej. Projekt docelowy musi istnieć. Operacje zapisu podlegają kontroli wersji i transakcji.
+
+| Polecenie | Wejście JSON lub opcja | Wynik |
+| --- | --- | --- |
+| `catalog` | — | `settlement.samples` zawiera obiekty z polami `key` i `variant`. Środowiska są w `settlement.worlds`. |
+| `building`, `save-building` | `{"variant": …}` lub `--id lab`, `solar`, `plant`, `tank` albo klucz rewizji | Obliczenie albo zapis nowej rewizji. Aby zmienić środowisko, zastąp pole `variant.environment`. |
+| `building-compare` | `{"variant": …, "other": …}` | Dwa pełne wyniki i różnice `other − variant` w kredytach i kW. |
+| `colony` | `{"hex": …}` | Bilans bieżącej godziny. Następny stan jest w `next`. |
+| `colony` | `{"hex": …, "operation":{"op":"build","item":{"id":"a","site":"solar","at":{"x":2,"y":1}}}}` | Nowy `hex` i `balance` do zatwierdzenia w skrypcie. Inne operacje to `upgrade`, `remove`, `set` na wskazanej instalacji i `place` z `complexKey` na pustym heksie. |
+| `save-scenario` | `{"scenario": …}` z listy `list.scenarios`, z nowym ID GUID bez myślników | Zapis stanu początkowego, bieżącego i pomiarów. |
+| `save-complex`, `complex` | `{"hex": …}` i `--name` dla zapisu, `--id` dla odczytu | Definicja z przypiętymi rewizjami albo obliczenie nominalne. |
+| `settlement-pack`, `settlement-unpack` | Klucz budynku lub kompleksu dla eksportu, pełna paczka dla importu | Wersjonowana paczka Workshop albo klucz korzenia po imporcie. |
+
+[Reguły modelu i próby](kolonia.md) opisują jednostki, priorytety i ograniczenia.

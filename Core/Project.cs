@@ -15,7 +15,7 @@ public record Lot(string Id, string Revision, Quote Order, long Ready, int Reser
 
 public partial class Project
 {
-    public int Schema {get;set;}=2;
+    public int Schema {get;set;}=3;
     public string Name {get;set;}="Moja pracownia";
     public long Version {get;set;}
     public Blueprint Draft {get;set;}=Bench.Preset(EnginePresetCatalogue.Find("v2_a4_model39")!,Bench.Late);
@@ -32,8 +32,9 @@ public partial class Project
         ?? throw new Fault("MISSING","revision","Nie znaleziono rewizji.");
     public void Validate()
     {
-        Data.Check(Schema is 1 or 2,"SCHEMA","schema","Nieobsługiwany format projektu.");
+        Data.Check(Schema is 1 or 2 or 3,"SCHEMA","schema","Nieobsługiwany format projektu.");
         Bench.CheckSpec(Draft);
+        CheckSettlements();
         Data.Check(Library.Select(r=>r.Key).Distinct().Count()==Library.Count,"DUPLICATE","library","Powielone rewizje.");
         foreach(var r in Library) ValidateRevision(r);
         Data.Check(Builds.Select(b=>b.Key).Distinct().Count()==Builds.Count,"DUPLICATE","builds","Powielone projekty.");
@@ -161,14 +162,16 @@ public record Request(string Action="", string Id="", string Name="", Blueprint?
     int Units=1, int Seed=42, string Grade="standard", string Factory="A", long Hours=1,
     string? Transaction=null, long? Version=null, bool DryRun=false, long? Credits=null, long? Metal=null, int Scale=100,
     PhysicsOptions? Options=null,Payload? Payload=null,Rocket? Rocket=null,Bundle? Bundle=null,
-    string Source="fill",int Limit=1000,Saturn? Example=null);
+    string Source="fill",int Limit=1000,Saturn? Example=null,
+    Variant? Variant=null,Variant? Other=null,Hex? Hex=null,Operation? Operation=null,
+    Scenario? Scenario=null,SettlementPack? SettlementPack=null);
 
 public static class Commands
 {
     public static bool Writes(Request q) => q.Action is "init" or "draft" or "profile" or "switch" or "release"
         or "import" or "produce" or "advance" or "reserve" or "return" or "mount" or "unmount"
         or "cancel" or "test" or "sweep" or "balance" or "rename" or "restore" or "compare"
-        or "save-build" or "saturn" or "unpack";
+        or "save-build" or "saturn" or "unpack" or "save-building" or "save-complex" or "save-scenario" or "settlement-unpack";
     public static object Run(Project p,Request q,CancellationToken cancel)
     {
         var spec=q.Spec??p.Draft;
@@ -244,7 +247,10 @@ public static class Commands
                     JsonSerializer.SerializeToElement(result,Data.Json),pair?Physics.Model:Data.Model);
                 p.Trials.Add(trial);
                 return trial;
-            default: throw new Fault("COMMAND","action","Nieznana operacja.");
+            default:
+                var output = p.Settlement(q);
+                if (q.DryRun && Writes(q)) p.CheckSettlements();
+                return output;
         }
     }
 }

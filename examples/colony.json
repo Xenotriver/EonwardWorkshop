@@ -1,0 +1,11 @@
+{
+  "hex": {
+    "world": { "body": "Ziemia", "biome": "Step", "terrain": "Równina", "breathable": true },
+    "profile": { "id": "early", "name": "1946 · Start", "year": 1946, "tech": ["pressure", "solid", "multi"] },
+    "items": [
+      { "id": "e", "site": "solar", "at": { "x": 3, "y": 4 } },
+      { "id": "p", "site": "plant", "at": { "x": 5, "y": 4 } },
+      { "id": "t", "site": "tank", "at": { "x": 7, "y": 4 } }
+    ]
+  }
+}
