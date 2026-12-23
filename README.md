@@ -2,7 +2,11 @@
 
 Osobna aplikacja do projektowania zawartości [Eonward](https://github.com/Xenotriver/SpaceProgramManager), testowania interfejsu i sprawdzania granic modeli gry. Praca offline na Windowsie i Lubuntu, jeden przenośny katalog danych i stały ciemny motyw.
 
-**0.6.0 · W5 i W6** — edytor budynków, warianty środowiskowe, budowa kolonii w dwóch trybach i eksport kompleksów. Wersję Linux x64 sprawdzono na Debianie 13. Próby na Windowsie i Lubuntu są jeszcze przed nami. Przed pierwszym zapisem zachowaj kopię Workspace w poprzednim formacie.
+**0.7.0 · W7** — [wizualny edytor badań](docs/technologie.md), warunki AND/OR, porównanie dostępności części i zakresów parametrów, profile W1 oraz [przykład do importu](examples/research.json). Przed aktualizacją zachowaj kopię Workspace. Pierwszy zapis przenosi projekt do formatu 4.
+
+![Warunki odblokowania turbopomp](docs/research.png)
+
+**W5 i W6** — edytor budynków, warianty środowiskowe, budowa kolonii w dwóch trybach i eksport kompleksów. Wersję Linux x64 sprawdzono na Debianie 13. Próby na Windowsie i Lubuntu są jeszcze przed nami.
 
 [Próba tlenowa i model kolonii](docs/kolonia.md) · [Przykładowy heks](examples/colony.json)
 

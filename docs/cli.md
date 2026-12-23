@@ -131,3 +131,24 @@ Użyj zwróconego pola `key` jako wartości `--id` w poleceniach `complex` i `se
 | `settlement-pack`, `settlement-unpack` | Klucz budynku lub kompleksu dla eksportu, pełna paczka dla importu | Wersjonowana paczka Workshop albo klucz korzenia po imporcie. |
 
 [Reguły modelu i próby](kolonia.md) opisują jednostki, priorytety i ograniczenia.
+
+## Drzewo technologii · 0.7.0
+
+Uruchom w katalogu wydania. Użyj nowego katalogu roboczego i wolnej nazwy eksportu.
+
+```sh
+export WORKSHOP_HOME="$PWD/Badania"
+./Workshop init
+./Workshop tech-import --file examples/research.json --dry-run
+./Workshop tech-import --file examples/research.json
+./Workshop tech-validate
+./Workshop tech-explain --id D --study 0
+./Workshop tech-explain --id D --study 1
+./Workshop tech-profile --study 1 --name "Test 1969"
+./Workshop tech-export --out graf.json
+```
+
+- `tech-validate` zwraca jednocześnie oba wyniki w `studies`, diagnostykę w `notes` i pole `valid`. Kod wyjścia 2 z raportem na stdout oznacza niepoprawny graf. Uszkodzony JSON zwraca błąd na stderr.
+- `tech-explain` przyjmuje ID badania i numer scenariusza 0 lub 1. `routes` zawiera alternatywy z warunkami, `conditions` pozostałe wymagania, a `projects` powiązane projekty. `ready` oznacza spełnione wymagania, `canStart` dopuszcza tylko badania jeszcze nieukończone. Ręczne odstępstwo ma `override=true`.
+- Domyślnie polecenia korzystają z `list.researchDraft`. Można też podać plik żądania z polem `graph`, np. wynik `catalog.research.example` opakowany w `{"graph": …}`. `tech-save` zapisuje taki szkic także przy błędach logicznych. `tech-profile` zapisuje poprawny graf, dodaje profil i aktywuje go w szkicu silnika.
+- `tech-export` i `tech-import` wymieniają pełne paczki z polami `kind`, `schema`, `model` i `graph`. Import zastępuje szkic grafu w projekcie. Zależne własne budynki trzeba wcześniej zaimportować przez `settlement-unpack`. [Przykład](../examples/research.json) korzysta wyłącznie z wbudowanych wzorców.

@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "kind": "research",
+  "model": "Workshop/W7.1",
+  "graph": {
+    "nodes": [
+      {
+        "id": "A",
+        "name": "Metalurgia",
+        "year": 1940,
+        "cost": 300,
+        "hours": 8,
+        "metal": 2,
+        "routes": [],
+        "experiments": [],
+        "buildings": [],
+        "effects": []
+      },
+      {
+        "id": "B",
+        "name": "Mechanika płynów",
+        "year": 1942,
+        "cost": 500,
+        "hours": 12,
+        "metal": 1,
+        "routes": [],
+        "experiments": [],
+        "buildings": [],
+        "effects": []
+      },
+      {
+        "id": "C",
+        "name": "Napęd licencyjny",
+        "year": 1955,
+        "cost": 2400,
+        "hours": 4,
+        "metal": 0,
+        "routes": [],
+        "experiments": [],
+        "buildings": [],
+        "effects": []
+      },
+      {
+        "id": "D",
+        "name": "Turbopompy",
+        "year": 1946,
+        "cost": 1200,
+        "hours": 24,
+        "metal": 8,
+        "routes": [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "C"
+          ]
+        ],
+        "experiments": [],
+        "buildings": [],
+        "effects": [
+          {
+            "kind": "tech",
+            "target": "pump",
+            "min": 0,
+            "max": 0
+          },
+          {
+            "kind": "part",
+            "target": "motor",
+            "min": 0,
+            "max": 0
+          },
+          {
+            "kind": "range",
+            "target": "chamberPressureBar",
+            "min": 1,
+            "max": 65
+          }
+        ]
+      },
+      {
+        "id": "E",
+        "name": "Wysokie ciśnienie",
+        "year": 1957,
+        "cost": 1800,
+        "hours": 36,
+        "metal": 6,
+        "routes": [
+          [
+            "D"
+          ]
+        ],
+        "experiments": [
+          "test-01"
+        ],
+        "buildings": [
+          "lab"
+        ],
+        "effects": [
+          {
+            "kind": "tech",
+            "target": "high",
+            "min": 0,
+            "max": 0
+          },
+          {
+            "kind": "add",
+            "target": "chamberPressureBar",
+            "min": 0,
+            "max": 15
+          }
+        ]
+      },
+      {
+        "id": "F",
+        "name": "Produkcja tlenu",
+        "year": 1950,
+        "cost": 900,
+        "hours": 20,
+        "metal": 5,
+        "routes": [
+          [
+            "D"
+          ]
+        ],
+        "experiments": [],
+        "buildings": [],
+        "effects": [
+          {
+            "kind": "recipe",
+            "target": "oxygen",
+            "min": 0,
+            "max": 0
+          },
+          {
+            "kind": "variant",
+            "target": "plant",
+            "min": 0,
+            "max": 0
+          }
+        ]
+      }
+    ],
+    "layout": [
+      {
+        "id": "A",
+        "x": 40,
+        "y": 50,
+        "group": "Materiały"
+      },
+      {
+        "id": "B",
+        "x": 40,
+        "y": 208,
+        "group": "Podstawy"
+      },
+      {
+        "id": "C",
+        "x": 40,
+        "y": 366,
+        "group": "Transfer"
+      },
+      {
+        "id": "D",
+        "x": 330,
+        "y": 208,
+        "group": "Napęd"
+      },
+      {
+        "id": "E",
+        "x": 620,
+        "y": 112,
+        "group": "Napęd"
+      },
+      {
+        "id": "F",
+        "x": 620,
+        "y": 304,
+        "group": "Kolonia"
+      }
+    ],
+    "studies": [
+      {
+        "profile": {
+          "id": "early",
+          "name": "1946 · Start",
+          "year": 1946,
+          "tech": [
+            "pressure",
+            "solid",
+            "multi"
+          ]
+        },
+        "researched": [
+          "A"
+        ],
+        "experiments": [],
+        "buildings": [],
+        "credits": 10000,
+        "metal": 100
+      },
+      {
+        "profile": {
+          "id": "late",
+          "name": "1969 · Pełny dostęp",
+          "year": 1969,
+          "tech": [
+            "pressure",
+            "pump",
+            "solid",
+            "bell",
+            "multi",
+            "high",
+            "lunar_launchers",
+            "curve"
+          ]
+        },
+        "researched": [
+          "A",
+          "B",
+          "D",
+          "E",
+          "F"
+        ],
+        "experiments": [
+          "test-01"
+        ],
+        "buildings": [
+          "lab"
+        ],
+        "credits": 10000,
+        "metal": 100
+      }
+    ]
+  }
+}

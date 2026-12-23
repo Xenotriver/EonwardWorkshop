@@ -24,9 +24,12 @@ public sealed class Storage(string folder)
     {
         var raw=File.ReadAllText(file);
         using var root=JsonDocument.Parse(raw);
-        Data.Check(root.RootElement.TryGetProperty("schema",out var schema) && schema.ValueKind==JsonValueKind.Number && schema.TryGetInt32(out int n) && n is 1 or 2 or 3,
+        Data.Check(root.RootElement.TryGetProperty("schema",out var schema) && schema.ValueKind==JsonValueKind.Number && schema.TryGetInt32(out int n) && n is 1 or 2 or 3 or 4,
             "SCHEMA","schema","Nowszy lub nieznany format. Plik pozostał nietknięty.");
-        if(schema.GetInt32()==3)
+        if(schema.GetInt32()==4)
+            Data.Check(root.RootElement.TryGetProperty("researchDraft",out var graph) && graph.ValueKind==JsonValueKind.Object,
+                "INCOMPLETE","researchDraft","Brak szkicu technologii.");
+        if(schema.GetInt32()>=3)
             foreach(var field in new[]{"sites","complexes","scenarios"})
                 Data.Check(root.RootElement.TryGetProperty(field,out var items) && items.ValueKind==JsonValueKind.Array,
                     "INCOMPLETE",field,"Niekompletna biblioteka kolonii.");
@@ -42,7 +45,7 @@ public sealed class Storage(string folder)
     }
     void Save(Project p,bool recovering)
     {
-        p.Schema=3;
+        p.Schema=4;
         p.Validate();
         var temp=Path.Combine(Folder,Data.Id()+".tmp");
         using(var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.Write))
@@ -77,7 +80,7 @@ public sealed class Storage(string folder)
         }
         object value;
         if(web && q.Action=="list")
-            value=new { p.Schema,p.Version,p.Name,p.Draft,p.Profiles,p.Library,p.Builds,p.Sites,p.Complexes,p.Scenarios,p.Credits,p.Metal,p.Clock,p.Lots,
+            value=new { p.Schema,p.Version,p.Name,p.Draft,p.Profiles,p.Library,p.Builds,p.Sites,p.Complexes,p.Scenarios,p.ResearchDraft,p.Credits,p.Metal,p.Clock,p.Lots,
                 trials=p.Trials.Select(t=>new { t.Id,t.At,t.Spec.Name,t.Sweep,t.Model }) };
         else if(q.Action=="trial") value=p.Trials.Single(t=>t.Id==q.Id);
         else value=recovering ? new { restored=true }:Commands.Run(p,q,cancel);
