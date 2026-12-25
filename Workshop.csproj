@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Workspace/**;out/**;tests/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Workspace/**;out/**;tests/**;web/**</DefaultItemExcludes>
     <EnableDefaultContentItems>false</EnableDefaultContentItems>
     <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
     <Version>0.7.0</Version>

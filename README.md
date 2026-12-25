@@ -2,6 +2,8 @@
 
 Osobna aplikacja do projektowania zawartości [Eonward](https://github.com/Xenotriver/SpaceProgramManager), testowania interfejsu i sprawdzania granic modeli gry. Praca offline na Windowsie i Lubuntu, jeden przenośny katalog danych i stały ciemny motyw.
 
+**[Workshop w przeglądarce](docs/web.md)** działa bez instalacji dzięki WebAssembly. Projekt zapisuje się w bieżącym profilu przeglądarki. W ustawieniach możesz pobrać `project.json` lub wczytać zapis z komputera.
+
 **0.7.0 · W7** — [wizualny edytor badań](docs/technologie.md), warunki AND/OR, porównanie dostępności części i zakresów parametrów, profile W1 oraz [przykład do importu](examples/research.json). Przed aktualizacją zachowaj kopię Workspace. Pierwszy zapis przenosi projekt do formatu 4.
 
 ![Warunki odblokowania turbopomp](docs/research.png)

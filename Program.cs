@@ -1,5 +1,4 @@
 using Workshop;
-using Sim.Hardware;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
@@ -15,13 +14,6 @@ string? Option(string name)
     var i=Array.IndexOf(args,"--"+name);
     return i<0?null:i+1<args.Length?args[i+1]:throw new Fault("OPTION",name,"Brak wartości argumentu.");
 }
-static object Problem(Exception ex)=>ex switch
-{
-    Fault f=>f.Report,
-    JsonException j=>new {code="JSON",field=j.Path,message="Sprawdź format, typ i kompletność danych. "+j.Path},
-    IOException=>new {code="IO",field="workspace",message="Sprawdź pliki projektu i dostęp do katalogu."},
-    _=>new {code="INVALID",field="request",message="Nieprawidłowe dane. "+ex.Message}
-};
 
 try
 {
@@ -46,20 +38,10 @@ try
         """);
         return 0;
     }
-    object Catalog()=>new {version=Data.App,model=Data.Model,candidate=Physics.Model,taperRatio=Physics.TaperRatio,
-        physicsOptions=new PhysicsOptions(),physicsExample=Physics.Example,profiles=new[]{Bench.Early,Bench.Late},
-        research=new {Research.Model,Research.Example,Research.Units},
-        settlement=new {Buildings.Model,Buildings.CellMeters,Buildings.Samples,Buildings.Worlds,Buildings.Visuals,Project.Width,Project.Height},
-        modules=Payloads.Parts,functions=Payloads.Functions,slots=Payloads.Slots,assemblyModel=Project.AssemblyModel,
-        presets=EnginePresetCatalogue.All.Select((p,i)=>Bench.Preset(p,Bench.Late) with {Id=(i+1).ToString("x32")}),
-        liquids=HardwareCatalogue.LiquidPairs,solids=HardwareCatalogue.SolidPropellants,
-        tech=Bench.Technologies,limits=Bench.Limits,grains=Enum.GetNames<GrainGeometry>(),
-        curves=EngineCurve.PresetNames.ToDictionary(x=>x,x=>EngineCurve.Preset(x)),
-        defaults=new[]{EngineDesign.PressureFedDefault,EngineDesign.TurbopumpDefault,EngineDesign.SolidDefault}};
     if(action!="serve")
     {
         object output;
-        if(action=="catalog") output=Catalog();
+        if(action=="catalog") output=Session.Catalog();
         else if(action=="version") output=new {app=Data.App,schema=4,researchModel=Research.Model,settlementModel=Buildings.Model,model=Data.Model,candidate=Physics.Model,assemblyModel=Project.AssemblyModel};
         else
         {
@@ -124,7 +106,7 @@ try
         {
             var body=await http.Request.ReadFromJsonAsync<Request>(Data.Json,http.RequestAborted)
                 ??throw new Fault("EMPTY","json","Brak danych.");
-            if(body.Action=="catalog") return Results.Json(new {value=Catalog(),folder=store.Folder,scale=store.FontScale},Data.Json);
+            if(body.Action=="catalog") return Results.Json(new {value=Session.Catalog(),folder=store.Folder,scale=store.FontScale},Data.Json);
             if(body.Action=="scale"){store.FontScale=body.Scale;return Results.Json(new {value=store.FontScale});}
             if(body.Action=="evaluate" && body.Spec!=null)
                 return Results.Json(new {value=Bench.Evaluate(body.Spec)},Data.Json);
@@ -133,7 +115,7 @@ try
             var result=store.Execute(body,http.RequestAborted,true);
             return Results.Json(result,Data.Json);
         }
-        catch(Exception ex){return Results.Json(Problem(ex),Data.Json,statusCode:400);}
+        catch(Exception ex){return Results.Json(Session.Problem(ex),Data.Json,statusCode:400);}
     });
     await server.StartAsync();
     var url=server.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
@@ -152,6 +134,6 @@ try
 }
 catch(Exception ex)
 {
-    Console.Error.WriteLine(Data.Encode(Problem(ex)));
+    Console.Error.WriteLine(Data.Encode(Session.Problem(ex)));
     return ex is IOException?3:2;
 }
