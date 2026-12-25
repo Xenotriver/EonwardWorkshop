@@ -1,0 +1,49 @@
+nav button{padding-inline:.76vw}
+#settlement .toolbar{flex-wrap:wrap}
+#settlement .stack{gap:.82rem}
+#settlement .metric{gap:.7rem;flex-wrap:wrap}
+#settlement .metric small,.choices small{display:block;color:var(--muted);margin-top:.25rem;font-weight:400}
+#settlement .work{grid-template-columns:minmax(260px,22%) minmax(0,1fr) minmax(300px,25%)}
+#settlement .col{min-height:0}
+#settlement .paneltop{gap:.25rem;flex-wrap:wrap}
+#settlement .paneltop button{font-size:.84rem;padding:.45rem .65rem}
+#settlement .scroll{overflow:auto}
+#settlement .flipped>div:first-child{grid-column:3;grid-row:1}
+#settlement .flipped>div:last-child{grid-column:1;grid-row:1}
+#settlement .totals{display:flex;justify-content:space-between;gap:1rem}
+#settlement strong{display:block;font:600 1.8rem var(--mono);color:var(--aqua);margin:.35rem 0}
+#settlement .totals div:first-child strong{color:var(--accent)}
+.drafting{flex:1;display:grid;place-items:center;min-height:0;container-type:size;background:radial-gradient(ellipse,#172832,#0b131c 75%)}
+.blueprint,.terrain{position:relative;display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows,var(--cols)),1fr);width:min(96cqw,94cqh);aspect-ratio:1;border:1px solid #354453}
+.terrain{width:min(95cqw,125cqh);aspect-ratio:var(--cols)/var(--rows)}
+.drafting button{position:relative;border:1px solid #263743;padding:0;background:#101e2880;border-radius:0;font:600 min(2.5cqh,2cqw) var(--mono);min-height:0}
+.drafting button:disabled{opacity:1}
+.drafting button:hover,.drafting .target{background:#ff985126;border-color:var(--accent)}
+.drafting button small{position:absolute;left:6%;top:6%;font-size:.85em;color:#7794a7}
+.drafting .built{background:linear-gradient(145deg,#20534f,#143439);color:var(--aqua);border-color:#438a81}
+.drafting .built small{color:var(--aqua)}
+.drafting .excluded{background:repeating-linear-gradient(-45deg,#392529 0 4px,#261f25 4px 8px);border:1px dashed #c86c70}
+.drafting .excluded:after{content:'×';font-size:1.75em;color:#ff938e}
+.drafting .service{background:repeating-linear-gradient(-45deg,#392c21 0 4px,#241f20 4px 8px);border:1px dashed var(--accent)}
+.drafting .stopped{background:#3e252a;color:#ff938e;border-color:#bb6364}
+.drafting .focused,.drafting .ghostPlan{box-shadow:inset 0 0 0 2px var(--accent)}
+.drafting .ghostPlan{background:#63412a}
+.glyph{width:2.5rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;color:var(--aqua)}
+.drafting .glyph{width:56%;position:absolute;top:12%;color:inherit}
+.blueprint .glyph{width:50%;top:24%}
+.drafting button b{position:absolute;bottom:4%;font-size:.9em}
+.links{position:absolute;inset:0;pointer-events:none}
+.legend,.hint{padding:.8rem 1rem;color:var(--muted);font-size:.9rem}
+.legend{display:flex;gap:.85rem;justify-content:center;flex-wrap:wrap}
+.hint{background:#19232e;color:var(--soft)}
+.choices button{justify-content:flex-start;text-align:left;gap:1rem;white-space:normal;overflow-wrap:anywhere;min-height:4.7rem}
+.choices .glyph{flex-shrink:0}
+#settlement .picked{border-color:var(--accent);background:#35271f;color:#ffac80}
+.tiles button{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);flex:1;height:5rem;background:#204542}
+@media(max-width:1250px){nav button{padding-inline:.55vw}nav button .ic{display:none}nav{overflow-x:auto}}
+@media(max-width:1050px){
+ #settlement .work{display:flex;flex-direction:column;height:auto}
+ #settlement .drafting{min-height:min(85vw,540px)}
+ #settlement .scroll{max-height:none}
+ #settlement .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+}
