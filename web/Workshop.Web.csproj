@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RootNamespace>Workshop</RootNamespace>
+    <PublishTrimmed>false</PublishTrimmed>
+    <CompressionEnabled>false</CompressionEnabled>
+    <WasmEnableWebcil>true</WasmEnableWebcil>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Core/*.cs;../Sim/**/*.cs" Exclude="../Core/Storage.cs" />
+    <EmbeddedResource Include="../examples/saturn.json" LogicalName="Workshop.examples.saturn.json" />
+    <Content Include="../ui/*" Link="wwwroot/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

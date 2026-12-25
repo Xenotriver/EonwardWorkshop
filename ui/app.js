@@ -75,7 +75,10 @@ function dialog(title,html,wide=false){
  modal.innerHTML=header('',title,btn('close','','x','ghost','','Zamknij'))+`<div class="stack dialogbody">${html}<div id="dialogError"></div></div>`
  if(!modal.open)modal.showModal()
 }
+// The local desktop server substitutes its session token into index.html.
+const web=$('meta[name=session]').content.startsWith('_')
 async function request(action,data={},signal){
+ if(web)return (await import('./browser.js')).request(action,data,signal)
  const r=await fetch('/api',{method:'POST',headers:{'X-Workshop':$('meta[name=session]').content,'Content-Type':'application/json'},body:JSON.stringify({action,...data}),signal})
  if(!r.ok){
   const fault=await r.json().catch(()=>({}))
@@ -496,14 +499,31 @@ async function act(action,key){
   dialog('Ustawienia pracowni',`${inp('projectName','Nazwa pracowni',state.name)}
   ${inp('zoom','Rozmiar interfejsu [%]',uiSize,'number','min="75" max="160"')}
   <p class="muted" style="overflow-wrap:anywhere">${esc(folder)}<br>Workshop ${catalog.version} · format ${state.schema} · Sim 04740505</p>
-  <div class="actions">${btn('quit','Zakończ Workshop')+btn('restore','Przywróć kopię')+btn('configure','Zapisz','save','primary')}</div>`);break
+  ${web?`<p>Projekt pozostaje w tej przeglądarce. Pobierz kopię przed wyczyszczeniem danych witryny lub zmianą urządzenia.</p>
+  <div class="row wrap">${btn('downloadProject','Pobierz projekt','download')+btn('openProject','Wczytaj project.json','down')}</div>`:''}
+  <div class="actions">${(web?'':btn('quit','Zakończ Workshop'))+btn('restore','Przywróć kopię')+btn('configure','Zapisz','save','primary')}</div>`);break
+ case 'downloadProject':
+  await flush()
+  download(await api('download-project'),'project.json')
+  break
+ case 'openProject':
+  dialog('Wczytaj projekt',note('Plik zastąpi projekt tej przeglądarki. Zachowamy poprzedni zapis. Przed wczytaniem zapisz otwarte szkice.')+
+    '<input type="file" id="projectFile" accept=".json">'+btn('confirmProject','Wczytaj i otwórz','down','primary'))
+  break
+ case 'confirmProject':{
+  const file=$('#projectFile').files[0]
+  if(!file)throw Error('Wskaż plik project.json.')
+  await flush()
+  await api('open-project',{raw:await file.text()},true)
+  location.reload();break
+ }
  case 'configure':
   uiSize=await api('scale',{scale:Math.max(75,Math.min(160,Math.round(number('zoom'))))})
   scale();await write('rename',{name:val('projectName')});break
  case 'restore':
   dialog('Odzyskiwanie',note('Przywrócić poprzedni zapis? Bieżący plik trafi do osobnej kopii.')+btn('recover','Przywróć poprzedni zapis','refresh'));break
  case 'recover':
-  await request('restore');location.reload();break
+  await request('restore',web?{version}:{});location.reload();break
  case 'quit':
   await flush();await request('quit').catch(()=>{});modal.close();main.innerHTML=empty('Workshop zamknięty. Możesz zamknąć kartę.');break
  case 'reset':
@@ -657,9 +677,19 @@ document.addEventListener('change',async e=>{
  }catch(e){error(e)}
 })
 async function init(){
+ if(web){
+   $('.online').textContent='●  WEB'
+   main.innerHTML=empty('Uruchamianie .NET w przeglądarce… Przy pierwszym starcie pobieranie może potrwać chwilę.')
+ }
  const c=await request('catalog');folder=c.folder;catalog=c.value
  uiSize=c.scale;scale()
- setInterval(()=>request('ping').catch(()=>{}),45000)
+ if(web&&'serviceWorker' in navigator){
+   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+     .then(()=>navigator.serviceWorker.ready)
+     .then(()=>$('.online').textContent='●  WEB · OFFLINE')
+     .catch(()=>toast('Zapis offline strony niedostępny. Pobierz kopię projektu w ustawieniach.',true))
+ }
+ if(!web)setInterval(()=>request('ping').catch(()=>{}),45000)
  await reload();render()
 }
 init().catch(e=>{main.innerHTML=empty(esc(e.message))+btn('restore','Odzyskaj poprzedni zapis')})
