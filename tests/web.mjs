@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import {tmpdir} from 'node:os'
 const url=new URL(process.argv[2])
+const reference=process.argv[3] && JSON.parse(await fs.readFile(process.argv[3],'utf8'))
 const dir=await fs.mkdtemp(path.join(tmpdir(),'Workshop-Web-'))
 console.log(dir)
 const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'})
@@ -35,6 +36,41 @@ const load=async data=>{
  await q('#projectFile').setInputFiles({name:'project.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))})
  await click('confirmProject')
 }
+// Compare the web worker to an independent build of SpaceProgramManager/Sim.
+async function checkEngines(expected){
+ const actual=await page.evaluate(async()=>{
+  const {request}=await import('./browser.js')
+  const {value:{presets}}=await request('catalog')
+  const runs={}
+  for(const spec of presets){
+   const {value}=await request('evaluate',{spec})
+   if(!value.valid)throw Error(spec.preset)
+   const {performance,samples,outcome,eventTimeS}=value
+   runs[spec.preset]={performance,samples,outcome,eventTimeS}
+  }
+  return runs
+ })
+ let count=0,maxError=0
+ function compare(a,b,field){
+  if(typeof b==='number'){
+   // WASM and native math libraries may round the last bits differently.
+   const delta=Math.abs(a-b)/Math.max(1,Math.abs(b))
+   assert.ok(typeof a==='number' && delta<=1e-12,`${field}: ${a} vs ${b}`)
+   count++
+   maxError=Math.max(maxError,delta)
+  }else if(b && typeof b==='object'){
+   assert.equal(Array.isArray(a),Array.isArray(b),field)
+   assert.deepEqual(Object.keys(a).sort(),Object.keys(b).sort(),field)
+   for(const key of Object.keys(b))compare(a[key],b[key],field+'.'+key)
+  }else assert.equal(a,b,field)
+ }
+ assert.ok(Object.keys(expected).length>0)
+ assert.deepEqual(Object.keys(actual).sort(),Object.keys(expected).sort())
+ for(const [key,{performance,samples,outcome,eventTimeS}] of Object.entries(expected)){
+  compare(actual[key],{performance,samples,outcome,eventTimeS:eventTimeS===-1?null:eventTimeS},key)
+ }
+ console.log('PASS Sim.Hardware ·',Object.keys(expected).length,'presets,',count,'numbers, max scaled error',maxError)
+}
 try{
  await page.goto(url.href)
  await ready()
@@ -45,6 +81,7 @@ try{
  await context.setOffline(true)
  await page.reload()
  await ready()
+ if(reference)await checkEngines(reference)
  await click('page','rocket')
  await q('[data-build=saturn]').first().click()
  await q('#buildReport .statBox').first().waitFor()
