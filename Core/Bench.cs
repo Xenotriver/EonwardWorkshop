@@ -12,7 +12,7 @@ public class Fault(string code, string field, string message) : Exception(messag
 
 public static class Data
 {
-    public const string App = "0.7.0";
+    public const string App = "0.7.1";
     public const string SimVersion = "04740505667893b1e7fb7e515b658d12b24b6974";
     public const string Model = "Sim.Hardware@" + SimVersion + "+lab1";
     public static readonly JsonSerializerOptions Json = new()
@@ -36,7 +36,8 @@ public record Reference(string Source = "", string Conditions = "", double? Thru
     double? Seconds = null, string Origin = "estimate");
 public record Blueprint(string Id, string Name, int Year, string Family, string? Preset,
     EngineDesign Design, Profile Profile, Reference Reference, bool Lab = false, int Seed = 42,
-    double Duration = 0, bool Historical = false);
+    double Duration = 0, bool Historical = false,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] EngineVisual? Visual = null);
 public record Note(string Code, string Field, string Message, bool Error = false);
 public record Report(EngineDesign Requested, EngineDesign? Applied, EngineDesign Game,
     EnginePerformance? Performance, EngineTestOutcome? Outcome, double? EventTimeS, EngineTestSample[] Samples,
@@ -98,6 +99,7 @@ public static class Bench
         Data.Check(spec is { Design:not null, Profile:not null, Reference:not null, Family:not null, Name:not null }
             && Guid.TryParseExact(spec.Id,"N",out _), "BLUEPRINT","id","Sprawdź ID, profil i kompletność projektu.");
         CheckProfile(spec.Profile);
+        spec.Visual?.Validate();
         Data.Check(spec.Year is >=1900 and <=2200 && spec.Seed>=0 && spec.Duration is >=0 and <=1e6,
             "INPUT","year/seed/duration","Rok 1900–2200, ziarno i czas próby muszą być nieujemne.");
         Data.Check(spec.Reference is {ThrustKn: null or >0, Seconds: null or >0, Source:not null, Conditions:not null,

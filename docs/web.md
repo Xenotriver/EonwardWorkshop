@@ -1,6 +1,6 @@
 # Workshop w przeglądarce
 
-Po włączeniu GitHub Pages otwórz [Workshop Web](https://xenotriver.github.io/EonwardWorkshop/). Przy pierwszym starcie zaczekaj na **WEB · OFFLINE**. Po pobraniu plików możesz otworzyć ten sam adres bez internetu, dopóki przeglądarka przechowuje kopię strony. Żeby wczytać aktualizację, zamknij wszystkie karty Workshop i ponownie otwórz stronę online.
+Otwórz [Workshop Web](https://xenotriver.github.io/EonwardWorkshop/). Przy pierwszym starcie zaczekaj na **WEB · OFFLINE**. Po pobraniu plików możesz otworzyć ten sam adres bez internetu, dopóki przeglądarka przechowuje kopię strony. Żeby wczytać aktualizację, zamknij wszystkie karty Workshop i ponownie otwórz stronę online.
 
 ## Projekt i kopie
 
@@ -12,7 +12,7 @@ Obliczenia wykonuje lokalnie .NET 8 w Web Workerze. Workshop zapisuje projekt i 
 
 ## Włączenie GitHub Pages
 
-Gałąź `gh-pages` zawiera gotową stronę i ma historię niezależną od `main`. Publikacja udostępnia każdemu interfejs, pliki JS i skompilowany kod WebAssembly. Repozytorium pozostaje prywatne. Na koncie osobistym Pages z prywatnego repozytorium [wymaga GitHub Pro](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
+Gałąź `gh-pages` zawiera gotową stronę i ma historię niezależną od `main`. Publikacja udostępnia każdemu interfejs, pliki JS i skompilowany kod WebAssembly. Widoczność repozytorium ustawia się osobno. Na koncie osobistym Pages z prywatnego repozytorium [wymaga GitHub Pro](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
 
 1. W [Settings → Pages](https://github.com/Xenotriver/EonwardWorkshop/settings/pages) znajdź **Build and deployment**.
 2. Wybierz **Deploy from a branch**, gałąź **gh-pages**, katalog **/ (root)** i **Save**.
@@ -32,6 +32,18 @@ W drugim terminalu uruchom test w Chromium. Wymaga Node.js i pakietu `playwright
 ```sh
 node tests/web.mjs http://127.0.0.1:4137/
 ```
+
+### Porównanie silników z grą
+
+Opcjonalny drugi argument to plik wyników z niezależnej kompilacji [modelu Sim gry](verification.md#pochodzenie-modelu). Dla repozytorium SpaceProgramManager w sąsiednim katalogu uruchom w katalogu Workshop
+
+```sh
+dotnet build tests/reference/Reference.csproj -p:GameSim="$(realpath ../SpaceProgramManager/Sim)"
+dotnet tests/reference/bin/Debug/net8.0/Reference.dll > out/reference.json
+node tests/web.mjs http://127.0.0.1:4137/ out/reference.json
+```
+
+Po odłączeniu sieci test uruchamia w WebAssembly wszystkie presety i porównuje osiągi, próbki, rodzaj i czas zdarzenia z wynikami gry. Dla liczb dopuszcza różnicę do `1e-12 × max(1, |wartość odniesienia|)` z uwagi na zaokrąglenia w różnych środowiskach. Plik odniesienia pozostaje poza katalogiem publikacji `out/pages`.
 
 ## Aktualizacja strony
 

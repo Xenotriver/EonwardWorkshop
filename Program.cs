@@ -23,7 +23,7 @@ try
     if(action is "help" or "--help" or "-h")
     {
         Console.WriteLine("""
-        Eonward Workshop 0.7.0 | schema 1/2/3/4 | Sim 04740505
+        Eonward Workshop 0.7.1 | schema 1/2/3/4 | Sim 04740505
         Workshop [serve|init|list|validate|evaluate|draft|profile|switch|release|export|import|
                   quote|produce|reserve|return|mount|unmount|cancel|advance|balance|test|sweep|
                   physics|compare|trial|replay|restore|catalog|version|
@@ -91,7 +91,14 @@ try
         http.Response.Headers["X-Content-Type-Options"]="nosniff";
         await next();
     });
-    foreach(var asset in new[]{"index.html","style.css","app.js","drawing.js","physics.js","assembly.js","vehicle.js","build.css","settlement.css","settlement.js","colony.js","research.css","research.js","icon.svg"})
+    foreach(var i in Enumerable.Range(1,9))
+    {
+        var file=$"ENG-{i:00}.glb";
+        server.MapGet("/"+file,()=>Results.Stream(
+            Assembly.GetExecutingAssembly().GetManifestResourceStream("Workshop.ui."+file)!,
+            "model/gltf-binary",file));
+    }
+    foreach(var asset in new[]{"index.html","style.css","app.js","drawing.js","studio.js","engine-kit.js","studio.css","physics.js","assembly.js","vehicle.js","build.css","settlement.css","settlement.js","colony.js","research.css","research.js","icon.svg"})
     {
         var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Workshop.ui."+asset)!;
         using var reader=new StreamReader(stream);
