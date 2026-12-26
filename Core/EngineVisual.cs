@@ -1,0 +1,24 @@
+namespace Workshop;
+
+// Engine Studio recipe. Never feed decorative dimensions or labels into Sim.
+public record EngineVisual(string Id,int Nozzle,int Shape,int Propellant,int Layout,int Housing,
+    int Mount,bool Compact,int Count,double Scale,double Diameter,double Height,double Exit,
+    double Length,double Throat,double Curve,double Extension)
+{
+    public void Validate()
+    {
+        var split=Id?.Split('-');
+        int last=split?.FirstOrDefault() switch {
+            "LRE"=>11, "SRM" or "NEP"=>4, "HYB" or "ET"=>3, "DET"=>2, "GAS" or "EST"=>6,
+            "EM" or "NTP"=>7, "BIM"=>1, "FUS" or "EX"=>8, _=>0
+        };
+        Data.Check(split is [_,var suffix] && int.TryParse(suffix,out int i)
+            && i>=1 && i<=last && suffix==i.ToString("00"),"VISUAL","visual.id","Nieznany model 3D.");
+        Data.Check(Nozzle is >=1 and <=11 && Shape is >=0 and <=3 && Propellant is >=0 and <=3
+            && Layout is >=0 and <=5 && Housing is >=0 and <=2 && Mount is >=0 and <=1
+            && Count is >=3 and <=12 && Scale is >=.1 and <=5 && Diameter is >=.25 and <=4
+            && Height is >=.35 and <=6 && Exit is >=.3 and <=6 && Length is >=.22 and <=7
+            && Throat is >=.1 and <=.9 && Curve is >=0 and <=1 && Extension is >=0 and <=1,
+            "VISUAL","visual","Parametry modelu 3D poza zakresem.");
+    }
+}

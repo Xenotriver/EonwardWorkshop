@@ -38,6 +38,7 @@ public partial class Project
         Research.CheckShape(ResearchDraft);
         Data.Check(Library.Select(r=>r.Key).Distinct().Count()==Library.Count,"DUPLICATE","library","Powielone rewizje.");
         foreach(var r in Library) ValidateRevision(r);
+        foreach(var trial in Trials) trial.Spec.Visual?.Validate();
         Data.Check(Builds.Select(b=>b.Key).Distinct().Count()==Builds.Count,"DUPLICATE","builds","Powielone projekty.");
         foreach(var b in Builds)CheckBuild(b);
         foreach(var p in Profiles) Bench.CheckProfile(p);
