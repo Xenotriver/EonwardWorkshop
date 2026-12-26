@@ -60,20 +60,21 @@ export function engine(d,p,fire,taperRatio,geometry=null){
  return svg+'</g></svg>'
 }
 
-export function plot(points,unit,xUnit,highlight=false,marker=null){
+export function plot(points,unit,xUnit,highlight=false,marker=null,compact=false){
  const valid=points.filter(p=>Number.isFinite(p.y))
  if(!valid.length)return '<div class="placeholder">Brak poprawnych punktów</div>'
  const lo=Math.min(...points.map(p=>p.x)), hi=Math.max(...points.map(p=>p.x))
  const max=Math.max(...valid.map(p=>p.y),.00001)*1.12
- const X=x=>54+504*((x-lo)/(hi-lo||1)),Y=y=>128-y/max*112
- let s=`<svg viewBox="0 0 586 156" preserveAspectRatio="none" aria-label="Wykres ${unit}"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#4fdfcf" stop-opacity=".24"/><stop offset="1" stop-color="#4fdfcf" stop-opacity=".01"/></linearGradient></defs>`
+ const width=compact?312:586,right=width-28
+ const X=x=>54+(right-54)*((x-lo)/(hi-lo||1)),Y=y=>128-y/max*112
+ let s=`<svg viewBox="0 0 ${width} 156" preserveAspectRatio="none" aria-label="Wykres ${unit}"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#4fdfcf" stop-opacity=".24"/><stop offset="1" stop-color="#4fdfcf" stop-opacity=".01"/></linearGradient></defs>`
  for(let i=0;i<=4;i++){
    let y=Y(max*i/4),x=X(lo+(hi-lo)*i/4)
-   s+=path(`M54 ${y}H558 M${x} 16 V128`,'none','#2b3843')
+   s+=path(`M54 ${y}H${right} M${x} 16 V128`,'none','#2b3843')
    s+=text(46,y+4,f(max*i/4,max<5?2:0),'#91a7b9','end')
    if(hi>lo||i==0)s+=text(x,148,f(lo+(hi-lo)*i/4),undefined,i===4?'end':'middle')
  }
- s+=text(9,12,unit,undefined,'start',10)+text(585,148,xUnit,undefined,'end',11)
+ s+=text(9,12,unit,undefined,'start',10)+text(width-1,148,xUnit,undefined,'end',11)
  let line=''
  for(let i=0;i<points.length;i++){
    const p=points[i],x=X(p.x)
