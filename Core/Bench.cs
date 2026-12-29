@@ -43,6 +43,8 @@ public record Report(EngineDesign Requested, EngineDesign? Applied, EngineDesign
     EnginePerformance? Performance, EngineTestOutcome? Outcome, double? EventTimeS, EngineTestSample[] Samples,
     List<Note> Notes, bool Experimental, string Model = Data.Model)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public int? FailedEngine {get;init;}
     public bool Valid => Performance != null && !Notes.Any(n => n.Error);
 }
 public record Sweep(string Field, double[] Values);
@@ -80,7 +82,7 @@ public static class Bench
             EngineArchitecture.SolidMotor=>"solid", EngineArchitecture.PressureFed=>"pressure", _=>"pump"
         };
         if (d.Nozzle==NozzleType.Bell) yield return "bell";
-        if (d.ChamberCount>1) yield return "multi";
+        if (d.ChamberCount>1 || d.EngineCount>1) yield return "multi";
         if (d.Architecture!=EngineArchitecture.SolidMotor && d.ChamberPressureBar>40) yield return "high";
         if (d.ThrustCurve!=null) yield return "curve";
         if (EnginePresetCatalogue.Find(spec.Preset)?.RequiredTech is string tech) yield return tech;
@@ -107,6 +109,9 @@ public static class Bench
         Data.Check(spec.Preset==null || EnginePresetCatalogue.Find(spec.Preset)!=null,
             "DEPENDENCY","preset","Brak wskazanego presetu w katalogu Sim.");
         var d=spec.Design;
+        Data.Check(d.Cluster==null || DesignLimits.ValidRings(d.Cluster)
+            && d.ChamberCount<=DesignLimits.MaxChambers/d.EngineCount,
+            "CLUSTER","design.cluster","Do 8 pierścieni i 64 wylotów w zespole. Tylko środek może mieć jeden silnik.");
         Data.Check(d.ThrustCurve==null || d.ThrustCurve.Count<=128 && d.ThrustCurve.All(p=>p!=null),
             "CURVE","thrustCurve","Błędna lista punktów krzywej.");
         Data.Check(Enum.IsDefined(d.Architecture) && Enum.IsDefined(d.Grain) && Enum.IsDefined(d.Nozzle)
@@ -183,14 +188,17 @@ public static class Bench
             }
             if (!solid && applied.ThrustCurve==null)
             {
-                var cf=perf.ThrustN/(perf.ThroatAreaM2*perf.ChamberPressureBar*1e5*applied.ChamberCount);
+                var cf=perf.ThrustN/(perf.ThroatAreaM2*perf.ChamberPressureBar*1e5*applied.ChamberCount*applied.EngineCount);
                 if (Math.Abs(cf-.05)<1e-10)
                     notes.Add(new("MODEL_FLOOR","exitDiameterMm",
                         "Sim ogranicza współczynnik ciągu od dołu do 0,05. Płaski przebieg przy zwiększaniu wylotu wynika z reguły modelu."));
             }
             foreach(var flag in perf.Flags) notes.Add(new(flag.Code,"sim",flag.Detail));
             var report=new Report(d,applied,game,perf,events ? run.Outcome : EngineTestOutcome.Nominal,
-                events?run.EventTimeS:null,samples,notes,experiment);
+                events?run.EventTimeS:null,samples,notes,experiment)
+            {
+                FailedEngine=events && d.EngineCount>1 ? 1+spec.Seed%d.EngineCount : null
+            };
             _=Data.Encode(report); // Reject non-finite numbers in nested samples too.
             return report;
         }

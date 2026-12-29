@@ -120,10 +120,10 @@ public static class FailureModel
                 if(choice<=0){cause=risk;break;}
             }
             cause??=risks[^1];
-            if(!cause.Shared) chamber=1+(int)(random.NextDouble()*d.ChamberCount);
-            shutdown=random.NextDouble()<Math.Min(.85,.08+cause.Exposure*.75+.18*load.Wear);
-            loss=(shutdown?1:.15+.55*random.NextDouble())/(cause.Shared?1:d.ChamberCount);
-            outcome=shutdown ? (d.ChamberCount==1 || cause.Shared?"Shutdown":"ChamberOut") : "Degraded";
+            if(!cause.Shared) chamber=1+(int)(random.NextDouble()*d.ChamberCount*d.EngineCount);
+            shutdown=random.NextDouble()<Math.Min(.85,.08+cause.Exposure/d.EngineCount*.75+.18*load.Wear);
+            loss=(shutdown?1:.15+.55*random.NextDouble())/(cause.Shared?1:d.ChamberCount)/d.EngineCount;
+            outcome=shutdown ? (d.ChamberCount>1 && !cause.Shared?"ChamberOut":d.EngineCount>1?"EngineOut":"Shutdown") : "Degraded";
         }
         var times=new SortedSet<double>{0,end};
         for(int i=1;i<128;i++) if(full*i/128<end) times.Add(full*i/128);

@@ -4,7 +4,9 @@ namespace Workshop;
 
 public record Stage(string Name,string Engine,int Count,string Fuel,double DiameterM,double HeightM,
     double StructureKg,double CapacityKg,double FuelKg,double ReservePct,double LimitS,double AltitudeKm,
-    double JoinM,double JointKg);
+    double JoinM,double JointKg,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    int[]? Rings=null);
 public record Rocket(string Id,string Name,Stage[] Stages,string? PayloadKey=null,string Mount="A",
     double BayM=3,double BayHeightM=6,double AdapterKg=120,double FairingKg=0,double InstrumentKg=0,
     double TargetDv=7000,double MinTwr=1,PhysicsOptions? Options=null);
@@ -18,6 +20,7 @@ public record RocketReport(Rocket Design,double PayloadKg,CargoReport? Payload,F
     Note[] Notes,Dictionary<string,int> Parts,string OrbitStatus="NOT_SIMULATED",
     string Baseline=Data.Model,string Candidate=Physics.Model)
 {
+    public double[] RequiredDiametersM {get;init;}=[];
     public bool Valid=>Notes.All(x=>!x.Error)&&(W2!=null||W25!=null);
 }
 
@@ -40,6 +43,8 @@ public static class Launch
                 StructureKg:>0 and <=1e8,CapacityKg:>0 and <=1e9,FuelKg:>0 and <=1e9,
                 ReservePct:>=0 and <100,LimitS:>0 and <=1e6,AltitudeKm:>=0 and <=100},
                 "STAGE","stage"+i,$"Stopień {i+1} · sprawdź nazwę, silnik, dodatnie wymiary, masę, czas i rezerwę.");
+            Data.Check(s.Rings==null || DesignLimits.ValidRings(s.Rings) && s.Rings.Sum()==s.Count,
+                "CLUSTER","stage"+i,"Liczba jednostek w pierścieniach musi odpowiadać liczbie jednostek stopnia.");
         }
     }
 
@@ -64,6 +69,7 @@ public static class Launch
         double payloadKg=cargo?.LaunchKg??0;
         var count=r.Stages.Length;
         var solid=new bool[count];
+        var diameters=new double[count];
         for(int i=0;i<count;i++)
         {
             var s=r.Stages[i];
@@ -78,7 +84,13 @@ public static class Launch
                 Flag("JOINT","Średnica górnego złącza nie pasuje do kolejnego stopnia.");
             if(i+1==count&&s.JoinM+.001<r.BayM)Flag("ADAPTER","Adapter jest szerszy niż górne złącze.");
             var width=Math.Max(d.ExitDiameterMm,solid[i]?d.GrainOuterDiameterMm:d.ChamberDiameterMm)/1000;
-            if(width*Math.Sqrt(s.Count)>s.DiameterM)Flag("CLUSTER","Silniki nie mieszczą się w przekroju stopnia.");
+            // Older stages use the original area check. Explicit rings use their enclosing diameter.
+            if(d.Cluster!=null || s.Rings!=null || d.ChamberCount>4)
+                width*=spec.Visual is {Layout:3,Mount:0}?d.ChamberCount:DesignLimits.RingSpan([d.ChamberCount]);
+            if(d.Cluster!=null)width*=DesignLimits.RingSpan(d.Cluster);
+            var required=width*(s.Rings==null?Math.Sqrt(s.Count):DesignLimits.RingSpan(s.Rings));
+            diameters[i]=Math.Ceiling((required-1e-9)*1000)/1000;
+            if(required>s.DiameterM+.000001)Flag("CLUSTER",$"Silniki nie mieszczą się w przekroju stopnia. Wymagane Ø {diameters[i]:0.###} m.");
             var reference=spec with {Design=d with {TestAltitudeKm=s.AltitudeKm},Duration=0};
             var pair=Physics.Compare(reference,r.Options??new(),null,default).Points[0];
             engines.Add(pair);
@@ -143,6 +155,6 @@ public static class Launch
         var bad=notes.Any(n=>n.Error&&n.Field.StartsWith("stage"));
         var a=bad?null:Compute(false);
         var b=bad?null:Compute(true);
-        return new(r,payloadKg,cargo,a,b,notes.ToArray(),demand);
+        return new(r,payloadKg,cargo,a,b,notes.ToArray(),demand){RequiredDiametersM=diameters};
     }
 }

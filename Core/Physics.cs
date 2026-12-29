@@ -152,9 +152,14 @@ public static class Physics
                 "Część zbieżna wyczerpuje objętość zadaną przez L*. Brak miejsca na cylinder.",true));
             return ModelLine.Gap(notes.ToArray());
         }
-        var mass=Weigh(d,p,g,o);
-        var loads=LoadReport.Measure(d,p,g,o);
+        var engines=d.EngineCount;
+        var unit=p with {MassFlowKgS=p.MassFlowKgS/engines};
+        var mass=Weigh(d,unit,g,o);
+        if(engines>1)mass=new(mass.ShellKg*engines,mass.TaperKg*engines,mass.NozzlesKg*engines,
+            mass.HeadsKg*engines,mass.SupplyKg*engines,mass.CoolingKg*engines,mass.MountKg*engines);
+        var loads=LoadReport.Measure(d,unit,g,o);
         var risks=FailureModel.Risks(d,loads);
+        if(engines>1)risks=risks.Select(r=>r with {Exposure=r.Exposure*engines}).ToArray();
         double reliability=Math.Exp(-risks.Sum(r=>r.Exposure));
         var run=FailureModel.Run(d,p,spec,loads,risks);
         foreach(var r in risks.Where(r=>r.Exposure>=.065).OrderByDescending(r=>r.Exposure))

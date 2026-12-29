@@ -19,7 +19,22 @@ public readonly record struct DesignRange(double Min, double Max, bool Logarithm
 
 public static class DesignLimits
 {
-    public const int MaxChambers = 4;
+    public const int MaxChambers = 64;
+
+    // Rings are stored outside in. Only the innermost position can be a singleton.
+    public static bool ValidRings(int[] rings) =>
+        rings.Length is > 0 and <= 8 && rings.All(n => n is >= 1 and <= MaxChambers)
+        && rings.SkipLast(1).All(n => n > 1) && rings.Sum() <= MaxChambers;
+
+    public static double RingSpan(int[] rings)
+    {
+        double radius = 0;
+        for (int i = rings.Length - 1; i >= 0; i--)
+            if (rings[i] > 1)
+                radius = Math.Max(i == rings.Length - 1 ? 0 : radius + 1,
+                    .5 / Math.Sin(Math.PI / rings[i]));
+        return 2 * radius + 1;
+    }
     public static readonly DesignRange ChamberDiameterMm = new(40, 1200);
     public static readonly DesignRange ChamberLengthMm = new(60, 3000);
     public static readonly DesignRange TargetLStarM = new(0.1, 20);

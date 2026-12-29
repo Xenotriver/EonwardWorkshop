@@ -55,7 +55,7 @@ export function engine(d,p,fire,taperRatio,geometry=null){
  svg+=annotations((a+b)/2,-r-4,146,-116,solid?'ZIARNO':'KOMORA',diam)
  svg+=annotations(t,h+2,322,112,'GARDZIEL',neck)
  svg+=annotations(z,-e-5,500,-116,'WYLOT',end)
- svg+=text(22,126,solid?'SRM':'×'+d.chamberCount+' KOM.','#768f9f','start',11)
+ svg+=text(22,126,d.cluster?d.cluster.join('+')+' SILN. × '+(solid?'SRM':d.chamberCount+' KOM.'):solid?'SRM':'×'+d.chamberCount+' KOM.','#768f9f','start',11)
  svg+=text(618,126,'MAX Ø '+f(Math.max(diam,end))+' mm','#94aabc','end',11)
  return svg+'</g></svg>'
 }

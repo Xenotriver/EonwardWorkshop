@@ -73,13 +73,14 @@ public static class NozzleMath
         var samples = quality == EngineQuality.Accurate ? 48 : 20;
         var radiusThroat = throatDiameterMm * 0.5;
         var radiusExit = Math.Max(radiusThroat + 0.01, exitDiameterMm * 0.5);
+        var exponent = design.BellCurve is double curve ? 1 + .75 * curve / .58 : 1.75;
         var points = new List<NozzleSample>(samples + 1);
 
         for (var i = 0; i <= samples; i++)
         {
             var t = (double)i / samples;
             var radius = design.Nozzle == NozzleType.Bell
-                ? radiusThroat + (radiusExit - radiusThroat) * (1.0 - Math.Pow(1.0 - t, 1.75))
+                ? radiusThroat + (radiusExit - radiusThroat) * (1.0 - Math.Pow(1.0 - t, exponent))
                 : radiusThroat + (radiusExit - radiusThroat) * t;
             points.Add(new NozzleSample(nozzleLengthMm * t, radius));
         }
