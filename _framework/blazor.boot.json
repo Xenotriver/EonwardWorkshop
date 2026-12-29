@@ -1,12 +1,12 @@
 {
   "mainAssemblyName": "Workshop.Web",
   "resources": {
-    "hash": "sha256-b/P4WsbPJBN4thHqchWFZ3jdGGQfavth0azM2J3w/Us=",
+    "hash": "sha256-E/Ul1YC7kW31nGQYpsfnQ/sD52eLakeb4S7Z16H4Loc=",
     "jsModuleNative": {
-      "dotnet.native.8.0.34.9m7w39zcn0.js": "sha256-Uc+HxggmSGuU1CkPjbVFhBiqRQ6cUsH1lnQ1keONjkE="
+      "dotnet.native.8.0.34.p0eo9ghdtn.js": "sha256-Uc+HxggmSGuU1CkPjbVFhBiqRQ6cUsH1lnQ1keONjkE="
     },
     "jsModuleRuntime": {
-      "dotnet.runtime.8.0.34.cgmtpzrzcf.js": "sha256-yfeZF+44sm5Vmntzx5cJUWTQnreqOew1wNJPII7IWP4="
+      "dotnet.runtime.8.0.34.9hwq6pbqu6.js": "sha256-yfeZF+44sm5Vmntzx5cJUWTQnreqOew1wNJPII7IWP4="
     },
     "wasmNative": {
       "dotnet.native.wasm": "sha256-Eofly44dOWyqm38tXM2+LqiuBkNn/1PBVC2DqWqZYkI="
@@ -180,7 +180,7 @@
       "System.Xml.XPath.wasm": "sha256-lqzHuAgnxJeoxrAO50+tIRlq2zirypGAachWbEjqOlA=",
       "System.Xml.XPath.XDocument.wasm": "sha256-iUxpaliiPUcujct88cIdZS/QrtW44U7eIv25zAEDQW8=",
       "WindowsBase.wasm": "sha256-AFKeLE7GKVePbyXMsO/W5MFPVfSX//pUZniSPbcerVk=",
-      "Workshop.Web.wasm": "sha256-cV2jYrVqHLs7LDiCsgeG/bwlbWoO9vU+sbexr/p4agw="
+      "Workshop.Web.wasm": "sha256-uDGLtaJ72kjrmNc9woCPwM+ohqtTvGjF/ncnnffpJtY="
     }
   },
   "cacheBootResources": true,

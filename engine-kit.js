@@ -1,3 +1,4 @@
+import {ringPoints,checkRings,chamberCount,maxOutlets} from './clusters.js'
 // Visual presets only. No simulation or engineering properties.
 export const presets=[], nozzles=['Conical','Bell','Extended Bell','Extendable Bell','Dual Bell','Annular Aerospike','Linear Aerospike','Truncated Aerospike','Expansion-Deflection','Plug Nozzle','Magnetic Nozzle']
 const id=(prefix,n)=>prefix+'-'+String(n).padStart(2,'0')
@@ -22,7 +23,7 @@ group('Bimodal nuclear','BIM','Bimodal nuclear propulsion',[4],'bimodal')
 group('Fusion','FUS','Direct Fusion Drive:DFD|Inertial Confinement Fusion:ICF|Magnetic Confinement Fusion:MCF|Magneto-Inertial Fusion:MIF|Z-Pinch Fusion|Pulsed Fusion Propulsion|Fusion Electric Propulsion|Fusion Thermal Propulsion',[11,8,11,6,11,5,11,3],'fusion')
 group('Exotic and interstellar','EX','Antimatter Thermal Rocket::Hypothetical|Antimatter Plasma Rocket::Hypothetical|Antimatter-Catalyzed Fusion::Hypothetical|Photon Rocket::Theoretical|Black Hole Starship::Speculative|Bussard Ramjet::Hypothetical|Laser Thermal Propulsion::Experimental|Microwave Thermal Propulsion::Experimental',[3,11,6,10,11,6,9,7],'exotic')
 export const options={propellant:['Monopropellant','Bipropellant','Tripropellant','Multimode'],shape:['Barrel','Tapered','Rounded','Faceted'],layout:['Single chamber','Dual chamber','Quad chamber','Multi-chamber','Engine cluster','Integrated engine module'],housing:['Exposed machinery','Shrouded machinery','Boattail'],mount:['Inline','Radial']}
-export const limits={diameter:[.25,4],height:[.35,6],exit:[.3,6],length:[.22,7],throat:[.1,.9],curve:[0,1],extension:[0,1],count:[3,12],scale:[.1,5]}
+export const limits={diameter:[.008,200],height:[1e-10,280],exit:[.001,200],length:[.004,82],throat:[.00025,.99999],curve:[0,1],extension:[0,1],count:[3,maxOutlets],scale:[.1,5]}
 export function preset(key){
  const p=presets.find(p=>p.id===key)
  if(!p)throw Error('Unknown preset')
@@ -40,6 +41,7 @@ export function build(input,only=false){
  let v=input[k]??p[k];if(!Number.isFinite(v)||v<a||v>b||((options[k]||['nozzle','count'].includes(k))&&!Number.isInteger(v)))throw Error('Invalid '+k);p[k]=v
  }
  p.compact=!!input.compact
+ if(input.cluster!=null)p.cluster=[...checkRings(input.cluster,chamberCount(p))]
  const {style:s,variant:i}=presets.find(x=>x.id===p.id),n=p.nozzle
  const R=p.diameter/2,H=p.height*(p.compact?.72:1),E=p.exit/2,L=p.length*(p.compact?.78:1),r=min(E,R)*p.throat
  const A='graphite',K='carbon',W='ceramic',S='steel',C='copper',F='silver'
@@ -74,7 +76,7 @@ export function build(input,only=false){
  if(n<=5||n===9){
   const radius=t=>{
    const u=n===5?(t<=.5?t*2:t*2-1):t
-   const arc=u+p.curve*u*(1-u)
+   const arc=1-(1-u)**(1+.75*p.curve/.58)
    return r+(E-r)*(n===1?t:n===5?(t<=.5?.47*arc:.47+.53*arc):arc)
   }
   let profile=[0,.09,.22,.38,.5,.61,.76,.9,1].map(t=>[t,radius(t)])
@@ -117,10 +119,14 @@ export function build(input,only=false){
  }
  group='Collar'
  disk(-neck,neck*2,r+lip*1.5,S)
- const count=only?1:[1,2,4,p.count,p.count,p.count][p.layout]
+ const count=only?1:chamberCount(p)
  const width=max(E*1.25,R*1.96),pitch=width*2.08
+ const row=p.mount===0&&p.layout===3
  const ringRadius=count===1?0:pitch/(2*sin(PI/count))
- const centers=Array.from({length:count},(_,j)=>p.mount===0&&p.layout===3?[(j-(count-1)/2)*pitch,0,0]:at(ringRadius,0,T*j/count+(count===4?PI/4:0)))
+ const local=Array.from({length:count},(_,j)=>row?[(j-(count-1)/2)*pitch,0,0]:at(ringRadius,0,T*j/count+(count===4?PI/4:0)))
+ const span=(row?(count-1)*pitch:2*ringRadius)+pitch
+ const engines=ringPoints(only?[1]:p.cluster??[1]).map(({x,z})=>[x*span,0,z*span])
+ const centers=engines.flatMap(origin=>local.map(offset=>add(origin,offset)))
  const accents=[['amber'],['blue','red'],['blue','red','amber'],['mint','violet','mint','violet']][p.propellant]
  if(!only){
   group='Chamber'
@@ -183,8 +189,27 @@ export function build(input,only=false){
  if(count>1){
   group='Carrier'
   if(p.layout===5||p.layout===4)disk(top,R*.37,ringRadius+1.74*R,p.layout===5?W:A,32)
-  else for(const pos of centers)rod(add(pos,[0,top,0]),[0,top,0],.48*R,S,4,.24*R)
+  else for(const pos of local)rod(add(pos,[0,top,0]),[0,top,0],.48*R,S,4,.24*R)
   disk(top,R*.43,1.2*R,S);top+=R*.43
+  for(const origin of engines)instances.push({name:group,origin})
+ }
+ if(engines.length>1){
+  group='Cluster'
+  const outer=Math.hypot(...engines[0])+span*.47
+  disk(top,R*.22,outer,A,64)
+  hoop(top+R*.12,outer,R*.15,F,64)
+  // Braces and colour-coded rails follow the same rings as the exit markers.
+  const rails=ringPoints(p.cluster)
+  for(const [j,{radius,ring}] of rails.entries()){
+   if(!radius||rails[j-1]?.ring===ring)continue
+   hoop(top-R*.045,radius*span,R*.15,['mint','amber','violet','ice'][ring%4],64)
+  }
+  for(let j=0;j<12;j++){
+   const a=j*T/12
+   rod(at(outer*.11,top-R*.045,a),at(outer*.98,top-R*.045,a),.08*R,S,4)
+  }
+  disk(top-R*.1,R*.1,outer*.125,K,32)
+  top+=R*.22
   instances.push({name:group,origin:[0,0,0]})
  }
  if(p.mount&&!only){
