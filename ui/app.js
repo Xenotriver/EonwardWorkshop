@@ -1,3 +1,4 @@
+import {engineCount,formationPicker,setCluster,ringMap} from './clusters.js'
 import {visualFor,switchArchitecture} from './studio-design.js'
 import {exhaustState} from './exhaust.js'
 import {mountStudio,studioPanels} from './studio.js'
@@ -58,8 +59,8 @@ const fields={
  injectorPressureDropBar:['Spadek na wtrysku','bar',.1],testAltitudeKm:['Wysokość próby','km',.1],
  pumpMarginPercent:['Margines pompy','%'],grainOuterDiameterMm:['Średnica ziarna','mm'],
  grainLengthMm:['Długość ziarna','mm'],grainWebMm:['Grubość ziarna','mm'],
- testPropellantMassKg:['Masa paliwa','kg'],developmentPace:['Tempo rozwoju','',.01],
- targetLStarM:['Długość L*','m',.01],chamberCount:['Liczba komór','szt.']
+ testPropellantMassKg:['Paliwo na silnik','kg'],developmentPace:['Tempo rozwoju','',.01],
+ targetLStarM:['Długość L*','m',.01],chamberCount:['Komory na silnik','szt.']
 }
 const msg={LSTAR_LONG:'Zbyt długa komora',LSTAR_SHORT:'Zbyt krótka komora',LOW_INJECTOR_DP:'Mały spadek ciśnienia',HIGH_INJECTOR_DP:'Duży spadek ciśnienia',LOW_PUMP_MARGIN:'Mały margines pompy',FEED_LIMIT:'Granica układu zasilania',HIGH_KN:'Wysokie Kn',LOW_KN:'Niskie Kn',EROSIVE_BURNING:'Spalanie erozyjne',MOTOR_OVERPRESSURE:'Przekroczone ciśnienie',SEPARATION:'Separacja przepływu',EXTRAPOLATION:'Ekstrapolacja LAB',TECH:'Blokada technologii',NORMALIZATION:'Poza zakresem gry'}
 Object.assign(msg,{MODEL_FLOOR:'Dolna granica modelu',FLOW_SEPARATION:'Separacja przepływu',STEEP_DIVERGENCE:'Duży kąt dyszy',UNDEREXPANSION:'Niedostateczne rozprężenie',NO_BURN:'Brak ciągu'})
@@ -158,12 +159,12 @@ function render(sourceId=''){
  else bench()
 }
 function slider(key){
- const [label,u,step=1]=fields[key], v=draft.design[key],limits=catalog.limits[key]||{min:1,max:4}
+ const [label,u,step=1]=fields[key], v=draft.design[key],limits=catalog.limits[key]||{min:1,max:Math.floor(catalog.maxChambers/engineCount(draft.design.cluster))}
  let {min,max}=limits
  if(draft.lab&&['chamberDiameterMm','exitDiameterMm'].includes(key))max=20000
  if(key==='exitDiameterMm')min=Math.min(max-1,Math.max(min,draft.design.throatDiameterMm+1))
  const band=draft.profile.access?.bands.find(b=>b.field===key)
- const pct=Math.min(100,Math.max(0,100*(v-min)/(max-min)))
+ const pct=Math.min(100,Math.max(0,100*(v-min)/(max-min||1)))
  return `<div class="param"><div class="row"><label for="n-${key}">${label}</label>
  <div class="num"><input id="n-${key}" type="number" step="${step}" value="${v}" data-param="${key}">${u}</div></div>
  <input aria-label="${label} · suwak" data-slider="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${v}" style="--pct:${pct}%">
@@ -176,7 +177,7 @@ function controls(){
  const shape=solid?designSelect('grain','Geometria ziarna',Object.fromEntries(catalog.grains.map(k=>[k,k])))+['grainOuterDiameterMm','grainLengthMm','grainWebMm'].map(slider).join(''):
  [slider('chamberDiameterMm'),slider(d.chamberMode==='Dimensions'?'chamberLengthMm':'targetLStarM')].join('')
  let content=''
- if(panel==='shape')content=shape+['throatDiameterMm','exitDiameterMm','nozzleLengthMm'].map(slider).join('')+
+ if(panel==='shape')content='<div id="clusterPicker" class="clusterPicker"><label>Układ silników</label></div>'+shape+['throatDiameterMm','exitDiameterMm','nozzleLengthMm'].map(slider).join('')+
  designSelect('nozzle','Kształt dyszy',{Conical:'Stożkowa',Bell:'Dzwonowa'})+
  (solid?'':slider('chamberCount')+designSelect('chamberMode','Wymiarowanie',{Dimensions:'Długość komory',TargetLStar:'Docelowe L*'}))
  if(panel==='feed')content=designSelect('architecture','Architektura',arch)+designSelect('propellantId','Paliwo',propellants)+
@@ -185,6 +186,14 @@ function controls(){
  if(panel==='run')content=slider('testAltitudeKm')+select('curve','Przebieg ciągu',{...curves,custom:'Własna krzywa'},curveKey(d))+
  btn('curve','Edytuj punkty','edit','ghost')+'<div class="divider"></div>'+trialInputs()+`<p class="sub">Czas 0 oznacza pełną próbę. Ziarno steruje losowaniem zdarzeń.</p><div class="divider"></div>${btn('page','Serie pomiarowe','graph','','test')}`
  $('#params').innerHTML=content
+ if(panel==='shape')formationPicker($('#clusterPicker'),d.cluster,rings=>{
+  if(engineCount(rings)*d.chamberCount>catalog.maxChambers){
+   error(Error('Za dużo wylotów. Zmniejsz liczbę komór na silnik.'))
+  }else{
+   setCluster(d,rings);change();update()
+  }
+  controls()
+ },error)
 }
 function curveKey(d){
  if(!d.thrustCurve)return 'flat'
@@ -262,16 +271,17 @@ function diagnostics(r){
 }
 const delta=(a,b)=>a==null||b==null?'—':(a>=b?'+':'')+num((a-b)*100/b,1)+'%'
 function draw(){
- const r=report,p=r.performance,d=draft.design,ref=draft.reference
+ const r=report,p=r.performance,d=draft.design,ref=draft.reference,units=engineCount(d.cluster)
  if(studio)studioView.setPerformance(p)
  else $('#diagram').innerHTML=engine(d,p)
  $('#status').innerHTML=chip(!r.valid?'Błąd':r.experimental?'LAB':r.notes.length?'Uwagi '+r.notes.length:'OK',!r.valid||r.notes.length?'warn':'ok')
  if(!studio)$('#viewStatus').innerHTML=`<span class="${!r.valid||r.experimental?'orange':'aqua'}"><i class="dot"></i>${r.experimental?'EKSTRAPOLACJA':r.valid?'SIM.HARDWARE':'BRAK WYNIKU'}</span>`
  $('#results').innerHTML=p?`<div class="hero"><span class="caps muted">Ciąg przy ${num(d.testAltitudeKm)} km</span><strong>${num(p.thrustN/1000)} <small>kN</small></strong></div>
+ ${units>1?`<div class="clusterMetrics">${ringMap(d.cluster,d.chamberCount)}<div><b>${units} × ${d.chamberCount} · ${units*d.chamberCount} wyl.</b><small>${num(p.thrustN/units/1000)} kN / silnik</small></div></div>`:''}
  <div class="pad" style="padding-top:.32rem">
  ${metric('Impuls właściwy',num(p.specificImpulseS,1),'s')+metric('Przepływ',num(p.massFlowKgS),'kg/s')+
  metric('Czas pracy',num(p.burnTimeS),'s')+metric('Ciąg w próżni',num(p.vacuumThrustN/1000),'kN')+
- metric('Masa sucha',num(p.dryMassKg,1),'kg')+metric('Niezawodność',num(100*p.reliability,1),'%')}
+ metric('Masa sucha',num(p.dryMassKg,1),'kg')+metric(units>1?'Bez awarii zespołu':'Niezawodność',num(100*p.reliability,units>1?3:1),'%')}
  <div class="eyebrow">Diagnostyka</div>${diagnostics(r)}
  <div class="eyebrow">Parametry modelu</div>
  ${metric('Ciśnienie',num(p.chamberPressureBar),'bar')+metric('Paliwo',num(p.propellantMassKg),'kg')+metric('L*',num(p.characteristicLengthM),'m')+metric('Rozprężenie',num(p.expansionRatio))+
@@ -283,15 +293,20 @@ function draw(){
  $('[data-do=test]').disabled=!p
  chartView()
 }
+function sameSpec(a,b){
+ // Optional fields can be added in either order by the editor.
+ const key=s=>JSON.stringify({...s,design:{...s.design,cluster:undefined},cluster:s.design.cluster})
+ return key(a)===key(b)
+}
 function chartView(fraction=1){
  if(!report)return
- const ran=trial&&!trial.sweep&&JSON.stringify(trial.spec)===JSON.stringify(draft), p=report.performance
+ const ran=trial&&!trial.sweep&&sameSpec(trial.spec,draft), p=report.performance
  const samples=ran?trial.result.samples:p?.burnCurve||[]
  let points=samples.map(s=>({x:s.timeS,y:chart==='thrustN'?s.thrustN/1000:chart==='specificImpulseS'?s.specificImpulseS??(s.massFlowKgS?s.thrustN/s.massFlowKgS/9.80665:0):s.chamberPressureBar}))
  if(points.length&&points[0].x>0)points.unshift({...points[0],x:0})
  const time=(points.at(-1)?.x||0)*fraction
  $('#chartArea').innerHTML=plot(points,{thrustN:'kN',specificImpulseS:'s',chamberPressureBar:'bar'}[chart],'s',false,fraction<1?time:null,studio)
- $('#testLabel').textContent=ran?(fraction<1?'Próba · '+num(time)+' s':outcome[trial.result.outcome]+(trial.result.eventTimeS!=null?' · '+num(trial.result.eventTimeS)+' s':'')+' · zapisano'):'Podgląd · '+num(draft.design.testAltitudeKm)+' km'
+ $('#testLabel').textContent=ran?(fraction<1?'Próba · '+num(time)+' s':outcome[trial.result.outcome]+(trial.result.failedEngine?' · silnik '+trial.result.failedEngine:'')+(trial.result.eventTimeS!=null?' · '+num(trial.result.eventTimeS)+' s':'')+' · zapisano'):'Podgląd · '+num(draft.design.testAltitudeKm)+' km'
 }
 function profileWindow(){
  const pr=draft.profile
@@ -350,6 +365,7 @@ async function comparison(){
  ${row('Profil',a.profile.name,b.profile.name)+row('Architektura',arch[a.design.architecture],arch[b.design.architecture])+row('Paliwo',a.design.propellantId,b.design.propellantId)+
  row('Tryb',a.lab?'LAB':'Eonward',b.lab?'LAB':'Eonward')+
  row('Krzywa',curveKey(a.design),curveKey(b.design))+
+ row('Układ silników',a.design.cluster?.join('+')??'1',b.design.cluster?.join('+')??'1')+
  row('Dysza',a.design.nozzle,b.design.nozzle)+row('Rok',a.year,b.year)+
  row('Ciąg [kN]',num(perf(l).thrustN/1000),num(perf(r).thrustN/1000))+
  row('Impuls [s]',num(perf(l).specificImpulseS),num(perf(r).specificImpulseS))+
@@ -449,7 +465,7 @@ function seriesRequest(){
 function trialView(){
  const {result:r,sweep:s,spec:b}=trial
  let html=`<div class="row between wrap"><div><h2>${esc(b.name)} · ${s?esc(fields[s.field][0]):'Próba pojedyncza'}</h2>
- <p class="sub">${b.lab?'LAB':'Eonward'} · ${b.design.testAltitudeKm} km · ziarno ${b.seed}${b.visual?' · 3D '+esc(b.visual.id):''} · ${esc(trial.model.slice(0,21))}</p></div>
+ <p class="sub">${b.lab?'LAB':'Eonward'} · ${b.design.testAltitudeKm} km · ziarno ${b.seed}${b.visual?' · 3D '+esc(b.visual.id):''} ${b.design.cluster?' · '+b.design.cluster.join('+')+' siln.':''}${r.failedEngine?' · awaria silnika '+r.failedEngine:''} · ${esc(trial.model.slice(0,21))}</p></div>
  <div class="row wrap">${btn('trialAB','Porównaj W2.5','physics')+btn('loadTrial','Do projektu','engine')+btn('json','JSON','download')+btn('csv','CSV','download')}</div></div>`
  if(s){
  const first=r.find(p=>p.notes.length),gap=r.find(p=>p.status==='invalid'),unit=fields[s.field][1]
@@ -476,7 +492,7 @@ function replace(spec){
  draft=structuredClone(spec);section='engine';panel='shape';modal.close();change();render()
 }
 function selectedRevision(){
- return state.library.find(r=>JSON.stringify(r.spec)===JSON.stringify(draft))
+ return state.library.find(r=>sameSpec(r.spec,draft))
 }
 async function runTrial(sweep){
  await flush()
@@ -660,9 +676,12 @@ document.addEventListener('input',e=>{
   const v=Number(el.value)
   if(!Number.isFinite(v)||k==='chamberCount'&&!Number.isInteger(v))return
   const range=$('[data-slider="'+k+'"]')
+  if(k==='chamberCount'&&(v<1||v>+range.max)){
+   toast('Liczba komór na silnik od 1 do '+range.max+' dla tego układu.',true);return
+  }
   draft.design[k]=v;range.value=v
   if(el.dataset.slider)$('#n-'+k).value=v
-  range.style.setProperty('--pct',(range.value-range.min)/(range.max-range.min)*100+'%')
+  range.style.setProperty('--pct',(range.value-range.min)/(range.max-range.min||1)*100+'%')
   change();update(70)
  }
  if(el.id==='query')cards()

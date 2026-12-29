@@ -50,7 +50,26 @@ public static class EngineEvaluator
                 }).ToArray(),
             };
         }
-        return EngineCurve.Apply(normalized, performance);
+        performance = EngineCurve.Apply(normalized, performance);
+        var engines = normalized.EngineCount;
+        if (engines == 1) return performance;
+        // A complete engine brings its own feed system and test propellant.
+        return performance with
+        {
+            MassFlowKgS = performance.MassFlowKgS * engines,
+            ThrustN = performance.ThrustN * engines,
+            VacuumThrustN = performance.VacuumThrustN * engines,
+            DryMassKg = performance.DryMassKg * engines,
+            PropellantMassKg = performance.PropellantMassKg * engines,
+            TotalImpulseNs = performance.TotalImpulseNs * engines,
+            CostCredits = performance.CostCredits * engines,
+            Reliability = Math.Pow(performance.Reliability, engines),
+            BurnCurve = performance.BurnCurve.Select(sample => sample with
+            {
+                ThrustN = sample.ThrustN * engines,
+                MassFlowKgS = sample.MassFlowKgS * engines,
+            }).ToArray(),
+        };
     }
 
     private static EnginePerformance EvaluateLiquid(EngineDesign design)

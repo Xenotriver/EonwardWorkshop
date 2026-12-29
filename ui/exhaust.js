@@ -1,3 +1,4 @@
+import {engineCount} from './clusters.js'
 // Artistic colours keyed by the actual HardwareCatalogue fuel, independent of
 // the number of decorative feed lines on the mesh.
 const colours={
@@ -24,8 +25,10 @@ export function exhaustState(result,fraction){
  const b=samples[right],a=samples[Math.max(0,right-1)]
  const t=(time-a.timeS)/(b.timeS-a.timeS||1)
  const thrust=a.disturbed===b.disturbed?a.thrustN+(b.thrustN-a.thrustN)*t:event?b.thrustN:a.thrustN
- const power=rupture!=null?0:Math.min(1.35,Math.sqrt(Math.max(0,thrust)/Math.max(p.thrustN,.001)))
- return {...previewState(p),power,anomaly,rupture}
+ const failedEngine=event?result.failedEngine:null
+ const loss=failedEngine?(rupture!=null?1:.15)/engineCount(p.design.cluster):0
+ const power=rupture!=null&&!failedEngine?0:Math.min(1.35,Math.sqrt(Math.max(0,thrust)/Math.max(p.thrustN*(1-loss),.001)))
+ return {...previewState(p),power,anomaly,rupture,failedEngine}
 }
 
 // Composite a soft axial plume at each projected GLB exit. The static mesh
@@ -36,15 +39,19 @@ export function paintExhaust(scene,effect,seconds){
  const frame=scene.frame??=ctx.createImageData(w,h)
  const rgba=frame.data
  rgba.set(im.data)
- const {colour,solid,power,spread,instability,anomaly,rupture}=effect
+ const {colour,solid,spread,instability,failedEngine}=effect
  const {sin,cos,min,max,abs,sqrt}=Math
- const broken=rupture!=null
- const tint=broken||anomaly?[255,105,24]:colour
- const flash=broken?max(0,1-rupture*12):0
- const smoke=broken?max(0,1-rupture*2.7):solid?.5:0
- const jitter=anomaly?.32:.025+instability*.09
- const size=broken?.35+min(.45,rupture*2):power
- if(size>0&&(!broken||smoke>0))for(const [i,[ox,oy,oz]] of outlets.entries()){
+ for(const [i,[ox,oy,oz,engine]] of outlets.entries()){
+  const affected=!failedEngine||engine===failedEngine
+  const broken=affected&&effect.rupture!=null
+  const anomaly=affected&&effect.anomaly
+  const power=effect.power*(anomaly&&failedEngine?Math.sqrt(.85):1)
+  const tint=broken||anomaly?[255,105,24]:colour
+  const flash=broken?max(0,1-effect.rupture*12):0
+  const smoke=broken?max(0,1-effect.rupture*2.7):solid?.5:0
+  const jitter=anomaly?.32:.025+instability*.09
+  const size=broken?.35+min(.45,effect.rupture*2):power
+  if(size<=0||broken&&smoke===0)continue
   const phase=seconds*28+i*2.4
   const len=length*size*(.92+jitter*sin(phase))
   const width=r*(broken?1.6+flash:1+spread*.5)
@@ -52,7 +59,8 @@ export function paintExhaust(scene,effect,seconds){
   const bottom=min(h-1,Math.ceil(oy+len*cp+edge))
   for(let y=max(0,Math.floor(oy-edge));y<=bottom;y++){
    const dy=y-oy
-   const u=min(1,max(0,dy/(len*cp)))
+   // Near the nozzle axis the projected jet collapses into the exit disc.
+   const u=min(1,max(0,dy*len*cp/((len*cp)**2+edge**2*.35)))
    const end=(dy-len*cp*u)/edge
    const pulse=sin(phase-18*u)+.5*sin(phase*1.7-39*u)
    const cx=ox+width*u*(jitter*pulse+(anomaly?.28:0))

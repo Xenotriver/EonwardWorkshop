@@ -75,6 +75,12 @@ public sealed record EngineDesign
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public double? BellCurve { get; init; }
 
+    // Independent identical engines. ChamberCount and test propellant are per engine.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? Cluster { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int EngineCount => Cluster?.Sum() ?? 1;
+
     public static EngineDesign PressureFedDefault => new();
 
     public static EngineDesign TurbopumpDefault => new()

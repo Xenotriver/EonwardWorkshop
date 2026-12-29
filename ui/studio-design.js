@@ -1,11 +1,11 @@
 // The draft owns physical dimensions in mm. Studio recipes store metres before
 // scale, compaction and deployment, and a throat fraction of the smaller bore.
+import {chamberCount as count,engineCount,maxOutlets,setCluster} from './clusters.js'
 import {limits,preset} from './engine-kit.js'
 
 const clamp=(v,[lo,hi])=>Math.max(lo,Math.min(hi,v))
 const heightFactor=p=>p.compact?.72:1
 const lengthFactor=p=>(p.compact?.78:1)*(p.nozzle===4?.63+.37*p.extension:1)
-const count=p=>[1,2,4,p.count,p.count,p.count][p.layout]
 const diameterKey=d=>d.architecture==='SolidMotor'?'grainOuterDiameterMm':'chamberDiameterMm'
 const heightKey=d=>d.architecture==='SolidMotor'?'grainLengthMm':'chamberLengthMm'
 const defaults={PressureFed:'LRE-01',SolidMotor:'SRM-01',TurbopumpOpenExhaust:'LRE-03'}
@@ -15,6 +15,7 @@ export function switchArchitecture(draft,architecture,designs){
  if(d.architecture===architecture)return
  if([d.architecture,architecture].includes('SolidMotor')){
   draft.design=structuredClone(designs.find(item=>item.architecture===architecture))
+  setCluster(draft.design,d.cluster)
  }else d.architecture=architecture
  draft.preset=null
  draft.reference={source:'',conditions:'',origin:'estimate',thrustKn:null,seconds:null}
@@ -26,10 +27,11 @@ export function visualFor(d,base=preset(defaults[d.architecture])){
  const diameter=d[diameterKey(d)]
  const height=d.architecture!=='SolidMotor'&&d.chamberMode==='TargetLStar'
   ?d.targetLStarM*1000*(d.throatDiameterMm/diameter)**2:d[heightKey(d)]
- const chambers=d.architecture==='SolidMotor'?1:clamp(d.chamberCount,[1,4])
+ setCluster(p,d.cluster)
+ const chambers=d.architecture==='SolidMotor'?1:clamp(d.chamberCount,[1,Math.floor(maxOutlets/engineCount(d.cluster))])
  if(count(p)!==chambers){
   if(chambers>=3&&p.layout>=3)p.count=chambers
-  else if(chambers===3){p.layout=3;p.count=3}
+  else if(chambers===3||chambers>4){p.layout=4;p.count=chambers}
   else p.layout=chambers===4?2:chambers-1
  }
  p.nozzle=d.nozzle==='Conical'?1:p.nozzle===1?2:p.nozzle
@@ -52,7 +54,7 @@ export function studioRanges(draft,p,limitsMm){
  const diameter=range(diameterKey(d)),exit=range('exitDiameterMm')
  const height=range(heightKey(d)),length=range('nozzleLengthMm'),throat=range('throatDiameterMm')
  const bore=Math.max(6,Math.min(d[diameterKey(d)],d.exitDiameterMm))
- return {...limits,count:[3,4],
+ return {...limits,count:[3,Math.floor(maxOutlets/engineCount(d.cluster))],
   diameter:[Math.max(diameter[0],d.throatDiameterMm+1)/mm,diameter[1]/mm],
   height:height.map(x=>x/(mm*heightFactor(p))),
   exit:[Math.max(exit[0],d.throatDiameterMm+1)/mm,exit[1]/mm],
@@ -80,7 +82,8 @@ export function applyVisual(draft,p,key,limitsMm){
  }
  if(resize||['length','compact','extension','nozzle'].includes(key))
   put('nozzleLengthMm',p.length*mm*lengthFactor(p))
- if(all||key==='layout'||key==='count')d.chamberCount=solid?1:Math.min(count(p),4)
+ if(all||key==='formation')setCluster(d,p.cluster)
+ if(all||key==='layout'||key==='count'||key==='formation')d.chamberCount=solid?1:count(p)
  if(all||key==='nozzle'||key==='curve'){
   d.nozzle=p.nozzle===1?'Conical':'Bell'
   if(d.nozzle==='Bell'&&p.curve!==.58)d.bellCurve=p.curve

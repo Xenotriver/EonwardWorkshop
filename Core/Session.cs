@@ -14,7 +14,7 @@ public static class Session
         _=>new {code="INVALID",field="request",message="Nieprawidłowe dane. "+ex.Message}
     };
 
-    public static object Catalog()=>new {version=Data.App,model=Data.Model,candidate=Physics.Model,taperRatio=Physics.TaperRatio,
+    public static object Catalog()=>new {version=Data.App,model=Data.Model,candidate=Physics.Model,taperRatio=Physics.TaperRatio,maxChambers=DesignLimits.MaxChambers,
         physicsOptions=new PhysicsOptions(),physicsExample=Physics.Example,profiles=new[]{Bench.Early,Bench.Late},
         research=new {Research.Model,Research.Example,Research.Units},
         settlement=new {Buildings.Model,Buildings.CellMeters,Buildings.Samples,Buildings.Worlds,Buildings.Visuals,Project.Width,Project.Height},

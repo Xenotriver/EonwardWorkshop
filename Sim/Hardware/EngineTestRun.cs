@@ -119,8 +119,9 @@ public static class EngineTestRunner
         double eventTimeS, double timeS)
     {
             var disturbed = outcome != EngineTestOutcome.Nominal && timeS >= eventTimeS;
+            // The first incident affects one complete engine in a cluster.
             var factor = disturbed
-                ? outcome == EngineTestOutcome.Rud ? 0.0 : 0.85
+                ? 1 - (outcome == EngineTestOutcome.Rud ? 1.0 : 0.15) / performance.Design.EngineCount
                 : 1.0;
             var pressure = Interpolate(performance.BurnCurve, timeS, sample => sample.ChamberPressureBar) * factor;
             var thrust = Interpolate(performance.BurnCurve, timeS, sample => sample.ThrustN) * factor;

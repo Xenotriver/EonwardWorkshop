@@ -6,7 +6,7 @@ const quantities={
  reliability:['Bez zdarzenia','%',2,100],observedImpulseKnS:['Impuls w obserwacji','kN·s']
 }
 const outcomes={Nominal:'Nominalna',Anomaly:'Anomalia',Rud:'Rozpad',Shutdown:'Wyłączenie',
- Degraded:'Degradacja',ChamberOut:'Utrata komory'}
+ Degraded:'Degradacja',ChamberOut:'Utrata komory',EngineOut:'Utrata silnika'}
 const traces={thrustN:['Ciąg','kN',.001],chamberPressureBar:['Ciśnienie','bar',1],
  specificImpulseS:['Impuls właściwy','s',1]}
 const mass={shellKg:'Płaszcz',taperKg:'Część zbieżna',nozzlesKg:'Dysze',headsKg:'Głowice',
@@ -100,7 +100,7 @@ export function mountPhysics({main,catalog,state,draft,api,esc,num,ic,download,e
   spec=structuredClone(s)
   const d=spec.design, solid=d.architecture==='SolidMotor'
   q('#ab-sub').textContent=spec.name+' · '+spec.year+'  /  '+d.propellantId+'  /  '+spec.profile.name
-  q('#ab-info').textContent=(solid?'Ziarno '+d.grainOuterDiameterMm+' × '+d.grainLengthMm:
+  q('#ab-info').textContent=(d.cluster?d.cluster.join('+')+' siln. · ':'')+(solid?'Ziarno '+d.grainOuterDiameterMm+' × '+d.grainLengthMm:
     d.chamberCount+' × Ø '+d.chamberDiameterMm+(d.chamberMode==='Dimensions'?' × '+d.chamberLengthMm:' (L* '+d.targetLStarM+' m)'))+
     ' mm · gardziel Ø '+d.throatDiameterMm+' mm · '+num(d.testAltitudeKm)+' km'
   q('#ab-field').innerHTML=opt('','Jedna próba')+

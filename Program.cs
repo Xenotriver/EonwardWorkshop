@@ -98,7 +98,7 @@ try
             Assembly.GetExecutingAssembly().GetManifestResourceStream("Workshop.ui."+file)!,
             "model/gltf-binary",file));
     }
-    foreach(var asset in new[]{"index.html","style.css","app.js","drawing.js","studio.js","studio-design.js","exhaust.js","engine-kit.js","studio.css","physics.js","assembly.js","vehicle.js","build.css","settlement.css","settlement.js","colony.js","research.css","research.js","icon.svg"})
+    foreach(var asset in new[]{"index.html","style.css","app.js","drawing.js","studio.js","studio-design.js","clusters.js","exhaust.js","engine-kit.js","studio.css","physics.js","assembly.js","vehicle.js","build.css","settlement.css","settlement.js","colony.js","research.css","research.js","icon.svg"})
     {
         var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Workshop.ui."+asset)!;
         using var reader=new StreamReader(stream);

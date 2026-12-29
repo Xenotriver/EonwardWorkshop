@@ -6,7 +6,9 @@ Osobna aplikacja do projektowania zawartości [Eonward](https://github.com/Xenot
 
 **[Otwórz Studio 3D](https://xenotriver.github.io/EonwardWorkshop/#studio)** — w zakładce **Silniki** przełączaj się między przekrojem 2D i modelem 3D. Wymiary, paliwo i liczba komór wpływają na osiągi w obu widokach. Pod modelem możesz włączyć przekrój oraz podgląd strugi. Próba pokazuje też skutki awarii. [Instrukcja i zgodność zapisów](docs/studio.md).
 
-![Studio 3D w Workshop](docs/studio.png)
+**[Klastry silników](docs/studio.md#jeden-silnik-czy-klaster)** · W **Studio 3D → Układ** wybierz duet, cztery komory RD, dziewięć silników w układzie 8+1, N1, Super Heavy lub własne pierścienie. Edytor obsługuje do 64 wylotów na zespół. Przycisk **Spód** pokazuje rozmieszczenie dysz również w zakładce Rakiety.
+
+![Studio 3D w Workshop](docs/cluster.png)
 
 **0.7.0 · W7** — [wizualny edytor badań](docs/technologie.md), warunki AND/OR, porównanie dostępności części i zakresów parametrów, profile W1 oraz [przykład do importu](examples/research.json). Przed aktualizacją zachowaj kopię Workspace. Pierwszy zapis przenosi projekt do formatu 4.
 

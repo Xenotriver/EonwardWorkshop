@@ -1,3 +1,4 @@
+import {formationPicker,ringMap,engineCount} from './clusters.js'
 import {cargoDrawing,stackDrawing,budgetChart} from './vehicle.js'
 
 const sessions={}
@@ -70,7 +71,7 @@ export function mountAssembly({main,catalog,state,api,esc,num,ic,download,error,
       <aside class="panel col">${header('settings',rocket?'Montaż':'Konfiguracja')}
       <div class="scroll buildForm" id="buildForm"></div></aside>
       <section class="panel col">
-       ${header(kind,rocket?'Przekrój rakiety':'Obrys satelity',rocket?btn('split',memory.split?'Złóż':'Rozsuń','expand'):btn('fold',memory.folded?'Rozłóż':'Złóż','expand'))}
+       ${header(kind,rocket?(memory.base?'Układ na stopniu':'Przekrój rakiety'):'Obrys satelity',rocket?btn('base',memory.base?'Bok':'Spód')+btn('split',memory.split?'Złóż':'Rozsuń','expand'):btn('fold',memory.folded?'Rozłóż':'Złóż','expand'))}
        <div id="buildPicture" class="buildPicture grow"></div><div id="buildStrip"></div>
       </section>
       <section class="panel col">${header(rocket?'physics':'graph',rocket?'Cała rakieta · A/B':'Bilans ładunku',btn('result','JSON','download'))}
@@ -88,6 +89,22 @@ export function mountAssembly({main,catalog,state,api,esc,num,ic,download,error,
    q('#buildForm').innerHTML=`<div class="stack pad">${input('name','Nazwa projektu')}
     <div class="seg">${Object.entries(tabs).map(([k,v])=>btn('tab',v,'',t===k?'active':'',k)).join('')}</div>
     ${rocket?flightForm(d,t):cargoForm(d,t)}</div>`
+   if(rocket&&t==='stage')stagePicker()
+ }
+ function stagePicker(){
+   const s=memory.design.stages[memory.selected],box=q('#stageRings')
+   if(!box)return
+   box.replaceChildren()
+   formationPicker(box,s.rings??[s.count],rings=>{
+    snapshot()
+    s.rings=rings;s.count=engineCount(rings)
+    memory.base=true;render()
+   },error)
+   if(!s.rings){
+    const select=box.querySelector('select')
+    select.add(new Option('Automatyczny · '+s.count,'auto'),0)
+    select.selectedIndex=0;select.options[0].disabled=true
+   }
  }
  function cargoForm(d,t){
    if(t==='parts')return d.main==='simple'?'<p class="sub">Prosty ładunek testowy ma stałe wymiary. Aby wybrać części, zmień funkcję główną.</p>':
@@ -119,7 +136,9 @@ export function mountAssembly({main,catalog,state,api,esc,num,ic,download,error,
    return `<div class="row"><select id="stage-picker" aria-label="Aktywny stopień">${options(Object.fromEntries(d.stages.map((x,j)=>[j,(j+1)+' · '+x.name])),String(i))}</select>
    ${btn('add','','plus','','','Dodaj stopień')+btn('duplicate','','copy','','','Powiel stopień')+btn('remove','','x','ghost','','Usuń stopień')}</div>`+
    input(k+'name','Nazwa stopnia')+pick(k+'engine','Silnik · rewizja',revisions())+
-   pair(input(k+'count','Liczba silników'),input(k+'altitudeKm','Wysokość','km'))+
+   pair(input(k+'count',e?.spec.design.cluster?'Liczba zespołów':'Liczba silników'),input(k+'altitudeKm','Wysokość','km'))+
+   '<div class="clusterPicker"><label>Układ na stopniu</label><div id="stageRings"></div></div>'+
+   (e?.spec.design.cluster?'<small>Jeden zespół zawiera '+e.spec.design.cluster.join('+')+' silników.</small>':'')+
    (solid?'<small>Ziarno wbudowane w silnik stały.</small>':pick(k+'fuel','Mieszanka w zbiorniku',selectFuel())+
      pair(input(k+'capacityKg','Pojemność','kg'),input(k+'fuelKg','Załadowano','kg')))+
    pair(input(k+'limitS','Limit pracy','s'),solid?'':input(k+'reservePct','Rezerwa','%'))+
@@ -137,6 +156,18 @@ export function mountAssembly({main,catalog,state,api,esc,num,ic,download,error,
     {...s,fuelKg:a.w2.stages[i].fuelKg,capacityKg:a.w2.stages[i].fuelKg}:s)}:null
    q('#buildPicture').innerHTML=rocket?stackDrawing(drawing,memory.selected,d.stages.map(s=>findEngine(s.engine)?.spec.name),
      new Set(a.notes.filter(n=>n.error).map(n=>n.field)),esc,num,memory.split):cargoDrawing(a,num,memory.folded)
+   if(rocket&&memory.base){
+    const s=d.stages[memory.selected],engine=findEngine(s.engine).spec.design
+    const rings=s.count===1&&engine.cluster?engine.cluster:s.rings??[s.count]
+    const units=s.count*engineCount(engine.cluster)
+    const groups=s.count>1?engine.cluster:null
+    const needed=a.requiredDiametersM[memory.selected]
+    q('#buildPicture').innerHTML=`<div class="stageMap">${ringMap(rings,engine.chamberCount,groups)}
+     <strong>${esc(s.name)} · ${rings.join(' + ')} ${groups?'zesp.':'siln.'}</strong>
+     <small>${units} siln. × ${engine.chamberCount} kom. · ${units*engine.chamberCount} wylotów</small>
+     <small>Ø stopnia ${num(s.diameterM,3)} m · min. ${num(needed,3)} m</small>
+     ${needed>s.diameterM&&needed<=100?btn('fitRings','Dopasuj średnicę stopnia','','primary'):''}</div>`
+   }
    q('#buildStrip').innerHTML=rocket?`<div class="stepStrip">${d.stages.map((s,i)=>btn('focus',esc(s.name),'',i===memory.selected?'active':'',i)).join('')}</div>`:
     `<div class="pad">${title('Obciążenie szczytowe')}<div class="powerTrack"><i style="width:${Math.min(100,a.peakW/Math.max(1,a.supplyW)*100)}%"></i></div>
     ${metric('Pobór / generacja',fmt(a.peakW)+' / '+fmt(a.supplyW),'W')}</div>`
@@ -253,6 +284,7 @@ export function mountAssembly({main,catalog,state,api,esc,num,ic,download,error,
      const keys=path.split('.'),key=keys.pop(),obj=keys.reduce((o,k)=>o[k],d)
      obj[key]=el.type==='number'?(el.value===''?null:Number(el.value)):el.value
      if(path==='payloadKey'&&!el.value)obj[key]=null
+     if(key==='count'){delete obj.rings;stagePicker()}
      if(key==='engine')obj.fuel=findEngine(el.value).spec.design.propellantId
      if(key==='main'&&(d.extra===d.main||d.main==='simple'))d.extra=''
      if(key==='engine'||key==='main')form()
@@ -330,7 +362,13 @@ export function mountAssembly({main,catalog,state,api,esc,num,ic,download,error,
      case 'tab':memory.tab=b.dataset.index;form();if(!memory.report)analyze();break
      case 'focus':focus(+b.dataset.index);if(!memory.report)analyze();break
      case 'fold':memory.folded=!memory.folded;render();break
-     case 'split':memory.split=!memory.split;render();break
+     case 'fitRings':
+      if(!memory.report)return
+      snapshot()
+      st[i].diameterM=memory.report.requiredDiametersM[i]
+      render();break
+     case 'base':memory.base=!memory.base;render();break
+     case 'split':memory.base=false;memory.split=!memory.split;render();break
      case 'add':insert(stage(st.length));break
      case 'duplicate':insert(copy(st[i]));break
      case 'remove':

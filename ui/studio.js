@@ -1,3 +1,4 @@
+import {layouts,ringMap,engineCount,chamberCount,parseRings,setCluster,maxOutlets} from './clusters.js'
 // Adapted from the Eonward Engine Studio editor. The kit owns geometry and export.
 import {engine as sketch} from './drawing.js'
 import {visualFor,applyVisual,studioRanges,switchArchitecture} from './studio-design.js'
@@ -15,7 +16,7 @@ const labels=Object.fromEntries([...families.keys()].map((f,i)=>[f,names[i]]))
 const choices={
  propellant:['Jednoskładnikowe','Dwuskładnikowe','Trójskładnikowe','Wielotrybowe'],
  shape:['Cylindryczna','Zwężana','Zaokrąglona','Wielościenna'],
- layout:['Jedna komora','Dwie komory','Cztery komory','Wiele komór','Klaster silników','Moduł zintegrowany'],
+ layout:['Jedna komora','Dwie komory','Cztery komory · RD','Szereg komór','Pierścień komór','Moduł zintegrowany'],
  housing:['Odsłonięty','Osłona','Zwężona osłona'],mount:['Osiowe','Boczne']
 }
 const code=n=>String(n).padStart(2,'0')
@@ -45,7 +46,7 @@ export function mountStudio({root,draft,catalog,change,ic,toast,error}){
  const stage=find('#studioStage')
  let state=visualFor(draft.design,draft.visual)
  let family=byId(state.id).family,tab='nozzle',model
- const camera={yaw:.46,pitch:-.29,zoom:1}
+ const camera={yaw:.46,pitch:state.cluster?-.95:-.29,zoom:1}
  const canvas=find('canvas')
  const preview=find('#studioPreview')
  const cutaway=find('#studioCutaway'),toggle=find('#studioSection')
@@ -61,6 +62,7 @@ export function mountStudio({root,draft,catalog,change,ic,toast,error}){
  let frame,scene,trial,performanceData,showPreview=false,last=0
  function request(){
   scene=null
+  find('#studioBottom').setAttribute('aria-pressed',String(camera.pitch===-Math.PI/2))
   schedule()
  }
  function schedule(){
@@ -87,7 +89,7 @@ export function mountStudio({root,draft,catalog,change,ic,toast,error}){
  const observer=new ResizeObserver(request)
  observer.observe(canvas)
  function resetCamera(){
-  Object.assign(camera,{yaw:.46,pitch:-.29,zoom:1})
+  Object.assign(camera,{yaw:.46,pitch:state.cluster?-.95:-.29,zoom:1})
   request()
  }
  function update(key){
@@ -103,7 +105,9 @@ export function mountStudio({root,draft,catalog,change,ic,toast,error}){
   model=build(state)
   state=model.p
   const item=byId(state.id)
-  find('#studioCode').textContent=state.id+'  /  NZ-'+code(state.nozzle)
+  const units=engineCount(state.cluster),bores=chamberCount(state)
+  find('#studioCode').textContent=state.id+'  /  NZ-'+code(state.nozzle)+'  ·  '+units+' × '+bores+' KOM.'
+  find('#studioLayout').textContent=state.cluster?'Układ '+state.cluster.join('+'):'Układ silników'
   find('#studioName').textContent=item.name+(item.code?' · '+item.code:'')
   find('#studioAssign').hidden=!!draft.visual
   find('#studioDetach').hidden=!draft.visual
@@ -136,11 +140,17 @@ export function mountStudio({root,draft,catalog,change,ic,toast,error}){
    el.onchange=()=>{apply(el.value);update(['preset','family'].includes(key)?'recipe':key);controls();find('#'+el.id)?.focus({preventScroll:true})}
    label(title).append(el)
   }
-  function pick(id){state=preset(id);camera.zoom=1}
+  function pick(id){
+   const next=preset(id)
+   setCluster(next,state.cluster)
+   state=next;camera.zoom=1
+  }
   function choice(key,title){
-   select(key,title,choices[key].entries(),state[key],value=>{
+   const items=[...choices[key].entries()]
+   const max=Math.floor(maxOutlets/engineCount(state.cluster))
+   select(key,title,key==='layout'?items.filter(([i])=>[1,2,4,3,3,3][i]<=max):items,state[key],value=>{
     state[key]=+value
-    if(key==='layout'&&state.layout>=3)state.count=Math.min(state.count,4)
+    if(key==='layout'&&state.layout>=3)state.count=Math.min(state.count,max)
    })
   }
   function range(key,title){
@@ -168,20 +178,60 @@ export function mountStudio({root,draft,catalog,change,ic,toast,error}){
    refresh.push(display)
    display();l.append(o,el)
   }
-  select('family','Rodzina modelu',Object.entries(labels),family,v=>{family=v;pick(families.get(v)[0].id)})
-  select('preset','Model 3D',families.get(family).map(p=>[p.id,p.id+' · '+p.name]),state.id,pick)
-  select('fuel','Paliwo', (solid?catalog.solids:catalog.liquids).map(f=>[f.id,f.label]),d.propellantId,v=>d.propellantId=v)
+  if(tab!=='formation'){
+   select('family','Rodzina modelu',Object.entries(labels),family,v=>{family=v;pick(families.get(v)[0].id)})
+   select('preset','Model 3D',families.get(family).map(p=>[p.id,p.id+' · '+p.name]),state.id,pick)
+   select('fuel','Paliwo',(solid?catalog.solids:catalog.liquids).map(f=>[f.id,f.label]),d.propellantId,v=>d.propellantId=v)
+  }
   const tabs=document.createElement('div')
   tabs.className='seg'
-  for(const [key,title] of Object.entries({nozzle:'Dysza',chamber:'Komora',assembly:'Montaż'})){
+  for(const [key,title] of Object.entries({nozzle:'Dysza',chamber:'Komora',assembly:'Montaż',formation:'Układ'})){
    const b=document.createElement('button')
    b.dataset.group=key;b.textContent=title;b.className=tab===key?'active':''
-   b.onclick=()=>{tab=key;controls();find('[data-group='+key+']').focus({preventScroll:true})}
+   b.onclick=()=>{tab=key;controls();sidebar.parentElement.scrollTop=0;find('[data-group='+key+']').focus({preventScroll:true})}
    tabs.append(b)
   }
   sidebar.append(tabs)
   const n=state.nozzle
-  if(tab==='nozzle'){
+  if(tab==='formation'){
+   const rings=state.cluster??[1],units=engineCount(rings),bores=chamberCount(state)
+   function formation(next,n){
+    setCluster(state,next)
+    state.layout=n===1?0:n===2?1:n===4?2:4
+    if(state.layout===4)state.count=n
+    update('formation')
+    Object.assign(camera,{yaw:0,pitch:n===1&&engineCount(next)===1?-.29:-1.15,zoom:1})
+    controls()
+   }
+   const summary=document.createElement('div')
+   summary.className='formationSummary'
+   summary.innerHTML=ringMap(rings,bores)+`<div><b>${units} × ${bores} · ${units*bores} wyl.</b><small>Silniki × komory na silnik</small></div>`
+   sidebar.append(summary)
+   const tiles=document.createElement('div')
+   tiles.className='formationTiles'
+   for(const [name,pattern,n=1] of [...layouts.slice(0,3),['RD · 4 kom.',[1],4],...layouts.slice(3)]){
+    if(n>1&&solid)continue
+    const button=document.createElement('button')
+    button.type='button';button.dataset.pattern=n>1?'rd':pattern.join('+')
+    button.setAttribute('aria-pressed',String(n===bores&&rings.join('+')===pattern.join('+')))
+    button.innerHTML=ringMap(pattern,n)+`<span>${name}<small>${n>1?'1 × 4':pattern.join('+')}</small></span>`
+    button.onclick=()=>formation(pattern,n)
+    tiles.append(button)
+   }
+   sidebar.append(tiles)
+   const editor=document.createElement('form')
+   editor.className='ringEditor'
+   editor.innerHTML=`<label>Własne pierścienie<input id="studio-rings" type="text" maxlength="32" value="${rings.join('+')}" required></label>
+    <label>Komory / silnik<input id="studio-bores" type="number" min="1" max="${maxOutlets}" value="${bores}" ${solid?'disabled':''} required></label>
+    <small>Od zewnątrz do środka, np. 12+6+1 · do 64 wylotów</small>
+    <button id="studioApplyRings" type="submit">Zastosuj układ</button>`
+   editor.onsubmit=e=>{
+    e.preventDefault()
+    const n=solid?1:Number(find('#studio-bores').value)
+    try{formation(parseRings(find('#studio-rings').value,n),n)}catch(e){error(e)}
+   }
+   sidebar.append(editor)
+  }else if(tab==='nozzle'){
    select('nozzle','Profil dyszy',nozzles.map((t,i)=>[i+1,'NZ-'+code(i+1)+' · '+t]),n,v=>{state.nozzle=+v;state.length=lengths[v]})
    range('exit','Szerokość wylotu');range('length','Długość')
    range('throat','Średnica gardzieli')
@@ -191,7 +241,7 @@ export function mountStudio({root,draft,catalog,change,ic,toast,error}){
    choice('shape','Kształt komory');range('diameter',solid?'Średnica ziarna':'Średnica komory');range('height',solid?'Długość ziarna':'Długość komory')
    choice('propellant','Oznaczenia paliwa')
   }else{
-   if(!solid)choice('layout','Układ')
+   if(!solid)choice('layout','Komory jednego silnika')
    if(state.layout>=3)range('count','Liczba komór')
    choice('housing','Osprzęt');choice('mount','Mocowanie')
    const l=label('Wariant skrócony'),el=document.createElement('input')
@@ -244,6 +294,11 @@ export function mountStudio({root,draft,catalog,change,ic,toast,error}){
   if(moves[e.key]){e.preventDefault();orbit(...moves[e.key])}
   if(e.key==='Home')resetCamera()
  }
+ find('#studioLayout').onclick=()=>{tab='formation';controls();sidebar.parentElement.scrollTop=0}
+ find('#studioBottom').onclick=()=>{
+  if(camera.pitch===-Math.PI/2)resetCamera()
+  else{Object.assign(camera,{yaw:0,pitch:-Math.PI/2,zoom:1});request()}
+ }
  find('#studioFit').onclick=resetCamera
  find('#studioIn').onclick=()=>zoom(1.2)
  find('#studioOut').onclick=()=>zoom(1/1.2)
@@ -273,39 +328,61 @@ function draw(canvas,model,{pitch,yaw,zoom},firing){
  const im=ctx.createImageData(w,h),pixels=new Uint32Array(im.data.buffer),depth=new Float32Array(w*h).fill(-Infinity)
  const sy=sin(yaw),cy=cos(yaw),sp=sin(pitch),cp=cos(pitch)
  function rotate([x,y,z]){const u=x*sy+z*cy;return [cy*x-sy*z,sp*u-cp*y,sp*y+cp*u]}
- let tris=[],x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity
- for(const {origin,name} of model.instances)for(const [m,list] of Object.entries(model.parts[name])){
-  const rgb=palette[m].match(/../g).map(x=>parseInt(x,16))
-  for(let [a,b,c,n] of list){
-   let [nx,ny,nz]=rotate(n)
-   if(nz<0){nx=-nx;ny=-ny;nz=-nz}
-   let diffuse=.45+.59*max(0,-nx*.54-ny*.73+nz*.42)+.23*max(0,nx)
-   let spec=110*max(0,-nx*.36-ny*.46+nz*.811)**25+45*(1-nz)**3
-   let [r,g,b1]=rgb.map(x=>min(255,x*diffuse+spec)|0)
-   let pts=[a,b,c].map(v=>{let p=rotate([v[0]+origin[0],v[1]+origin[1],v[2]+origin[2]]);x0=min(x0,p[0]);y0=min(y0,p[1]);x1=max(x1,p[0]);y1=max(y1,p[1]);return p})
-   tris.push([...pts,0xff000000|b1<<16|g<<8|r])
+ // Transform and shade each unique mesh once. Instances only translate it.
+ const meshes={},instances=[]
+ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity
+ for(const [name,groups] of Object.entries(model.parts)){
+  const tris=[]
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+  function vertex(v){
+   const q=rotate(v)
+   left=min(left,q[0]);top=min(top,q[1]);right=max(right,q[0]);bottom=max(bottom,q[1])
+   return q
   }
+  for(const [m,list] of Object.entries(groups)){
+   const rgb=palette[m].match(/../g).map(x=>parseInt(x,16))
+   for(const [a,b,c,n] of list){
+    let [nx,ny,nz]=rotate(n)
+    if(nz<0){nx=-nx;ny=-ny;nz=-nz}
+    const diffuse=.45+.59*max(0,-nx*.54-ny*.73+nz*.42)+.23*max(0,nx)
+    const spec=110*max(0,-nx*.36-ny*.46+nz*.811)**25+45*(1-nz)**3
+    const [r,g,blue]=rgb.map(x=>min(255,x*diffuse+spec)|0)
+    tris.push([vertex(a),vertex(b),vertex(c),0xff000000|blue<<16|g<<8|r])
+   }
+  }
+  meshes[name]={left,top,right,bottom,tris}
+ }
+ for(const {origin,name} of model.instances){
+  const [x,y,z]=rotate(origin),mesh=meshes[name]
+  x0=min(x0,x+mesh.left);x1=max(x1,x+mesh.right)
+  y0=min(y0,y+mesh.top);y1=max(y1,y+mesh.bottom)
+  instances.push({x,y,z,mesh})
  }
  const outlets=model.markers.filter(m=>m.name.startsWith('Exit_')).map(m=>rotate(m.origin))
  const radius=model.p.exit/2
  const length=min(radius*6,max(radius*2,(y1-y0)*.95))
  if(firing)y1=max(y1,...outlets.map(([,y])=>y+length*cp+radius*Math.abs(sp)))
  const scale=zoom*min(w*.85/(x1-x0),(h*.87)/(y1-y0)),dx=w/2-(x0+x1)*scale/2,dy=h/2-(y0+y1)*scale/2
- for(let [a,b,c,color] of tris){
-  for(let v of [a,b,c]){v[0]=dx+scale*v[0];v[1]=dy+scale*v[1]}
-  let ux=b[0]-a[0],uy=b[1]-a[1],vx=c[0]-a[0],vy=c[1]-a[1],det=ux*vy-uy*vx
-  if(Math.abs(det)<.001)continue
-  let left=max(0,Math.ceil(min(a[0],b[0],c[0]))),right=min(w-1,max(a[0],b[0],c[0])),bottom=min(h-1,max(a[1],b[1],c[1]))
-  for(let y=max(0,Math.ceil(min(a[1],b[1],c[1])));y<=bottom;y++)for(let x=left;x<=right;x++){
-   let u=((x-a[0])*vy-(y-a[1])*vx)/det,v=(ux*(y-a[1])-uy*(x-a[0]))/det
-   if(u<0||v<0||u+v>1)continue
-   let z=a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]),j=x+y*w
-   if(z>depth[j]){depth[j]=z;pixels[j]=color}
+ for(const {x:ox,y:oy,z:oz,mesh} of instances){
+  const tx=dx+ox*scale,ty=dy+oy*scale
+  if(tx+mesh.right*scale<0||tx+mesh.left*scale>w||ty+mesh.bottom*scale<0||ty+mesh.top*scale>h)continue
+  for(const [a,b,c,color] of mesh.tris){
+   const ax=tx+a[0]*scale,ay=ty+a[1]*scale
+   const ux=(b[0]-a[0])*scale,uy=(b[1]-a[1])*scale,vx=(c[0]-a[0])*scale,vy=(c[1]-a[1])*scale,det=ux*vy-uy*vx
+   if(Math.abs(det)<.001)continue
+   const left=max(0,Math.ceil(ax+min(0,ux,vx))),right=min(w-1,ax+max(0,ux,vx))
+   const top=max(0,Math.ceil(ay+min(0,uy,vy))),bottom=min(h-1,ay+max(0,uy,vy))
+   for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+    const u=((x-ax)*vy-(y-ay)*vx)/det,v=(ux*(y-ay)-uy*(x-ax))/det
+    if(u<0||v<0||u+v>1)continue
+    const z=oz+a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]),j=x+y*w
+    if(z>depth[j]){depth[j]=z;pixels[j]=color}
+   }
   }
  }
  ctx.putImageData(im,0,0)
  return {ctx,im,depth,firing,scale,cp,sp,radius:radius*scale,length:length*scale,
-  outlets:outlets.map(([x,y,z])=>[dx+x*scale,dy+y*scale,z*scale]).sort((a,b)=>a[2]-b[2])}
+  outlets:outlets.map(([x,y,z],i)=>[dx+x*scale,dy+y*scale,z,1+Math.floor(i/chamberCount(model.p))]).sort((a,b)=>a[2]-b[2])}
 }
 
 export const studioPanels=(ic,header)=>`
@@ -315,12 +392,13 @@ export const studioPanels=(ic,header)=>`
    <div id="studioControls"></div>
    <details class="parts"><summary>Komponenty GLB · 9</summary><div id="studioParts"></div></details>
   </div>
-  <div class="studioNote">Wymiary i paliwo są wspólne z przekrojem 2D. Sim przybliża dysze NZ-02–11 profilem dzwonowym. Osłony i oznaczenia zmieniają wygląd.</div>
+  <div class="studioNote">Układ określa liczbę silników. Montaż zmienia komory jednego silnika. W przekroju 2D widać jedną z nich.</div>
  </aside>
  <section class="panel col" id="studioStage">
   <div class="studioTop row between">
    <div><div class="caps aqua" id="studioCode"></div><h2 id="studioName"></h2></div>
    <div class="row">
+    <button id="studioLayout"></button>
     <button id="studioAssign">Przypisz do szkicu</button><button id="studioDetach" class="ghost" title="Odłącz model od szkicu">Odłącz</button>
     <button id="studioExpand" title="Zmień rozmiar widoku (Esc)" aria-label="Zmień rozmiar widoku">${ic('expand')}</button>
    </div>
@@ -329,6 +407,7 @@ export const studioPanels=(ic,header)=>`
    <canvas tabindex="0" aria-label="Model silnika 3D. Przeciągnij lub użyj strzałek. Home przywraca widok."></canvas>
    <div class="studioScale"><strong id="studioSize"></strong><small id="studioCount"></small></div>
    <div class="studioTools">
+    <button id="studioBottom" aria-pressed="false" title="Widok od strony dysz">Spód</button>
     <button aria-label="Pomniejsz" id="studioOut">−</button>
     <button title="Dopasuj widok" aria-label="Dopasuj widok" id="studioFit">${ic('refresh')}</button>
     <button aria-label="Powiększ" id="studioIn">+</button>
