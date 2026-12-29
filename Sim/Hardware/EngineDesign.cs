@@ -71,6 +71,10 @@ public sealed record EngineDesign
     public EngineQuality Quality { get; init; } = EngineQuality.Accurate;
     public IReadOnlyList<EngineCurvePoint>? ThrustCurve { get; init; }
 
+    // Optional Workshop bell setting. Omission retains the original Sim contour and JSON.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? BellCurve { get; init; }
+
     public static EngineDesign PressureFedDefault => new();
 
     public static EngineDesign TurbopumpDefault => new()
@@ -121,6 +125,7 @@ public sealed record EngineDesign
             TargetLStarM = DesignLimits.TargetLStarM.Clamp(TargetLStarM),
             ChamberPressureBar = DesignLimits.ChamberPressureBar.Clamp(ChamberPressureBar),
             ThroatDiameterMm = DesignLimits.ThroatDiameterMm.Clamp(ThroatDiameterMm),
+            BellCurve = BellCurve is double curve ? Math.Clamp(curve, 0, 1) : null,
             NozzleLengthMm = DesignLimits.NozzleLengthMm.Clamp(NozzleLengthMm),
             ExitDiameterMm = DesignLimits.ExitFor(ThroatDiameterMm).Clamp(ExitDiameterMm),
             TestAltitudeKm = DesignLimits.TestAltitudeKm.Clamp(TestAltitudeKm),

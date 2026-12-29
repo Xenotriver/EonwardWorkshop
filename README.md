@@ -4,7 +4,7 @@ Osobna aplikacja do projektowania zawartości [Eonward](https://github.com/Xenot
 
 **[Workshop w przeglądarce](docs/web.md)** działa bez instalacji dzięki WebAssembly. Projekt zapisuje się w bieżącym profilu przeglądarki. W ustawieniach możesz pobrać `project.json` lub wczytać zapis z komputera.
 
-**0.7.1 · [Otwórz Studio 3D](https://xenotriver.github.io/EonwardWorkshop/#studio)** — w zakładce **Silniki** przełączaj się między przekrojem 2D i modelem 3D. Wybierz jeden z 70 modeli, ustaw dyszę i montaż, zapisz rewizję lub pobierz GLB. [Instrukcja i zgodność zapisów](docs/studio.md).
+**[Otwórz Studio 3D](https://xenotriver.github.io/EonwardWorkshop/#studio)** — w zakładce **Silniki** przełączaj się między przekrojem 2D i modelem 3D. Wymiary, paliwo i liczba komór wpływają na osiągi w obu widokach. Pod modelem możesz włączyć przekrój oraz podgląd strugi. Próba pokazuje też skutki awarii. [Instrukcja i zgodność zapisów](docs/studio.md).
 
 ![Studio 3D w Workshop](docs/studio.png)
 

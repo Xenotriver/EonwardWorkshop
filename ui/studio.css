@@ -39,4 +39,13 @@
 @media(max-width:1050px){.studioSide #results{flex:auto;max-height:380px}.studioSide .chartArea{height:13rem}}
 @media(max-width:760px){#studioStage{order:-1;min-height:500px}.studioFiles button{flex:1}.studioViewport{min-height:320px}}
 #studioStage .legend{justify-content:space-between;font-size:.8rem}
-@media(max-width:760px){.engineToolbar{flex-wrap:wrap}#studioStage .legend{font-size:.72rem}#studioStage .legend span:last-child{display:none}}
+@media(max-width:760px){.engineToolbar{flex-wrap:wrap}#studioStage .legend{font-size:.72rem}#studioStage .legend span:first-child{display:none}}
+#studioStage .legend button{font-size:.84rem;padding:.32rem .64rem}
+#studioStage .legend button[aria-pressed=true]{color:var(--aqua);border-color:var(--aqua);background:#143330}
+
+#studioStage:has(#studioCutaway:not([hidden])){overflow:auto}
+#studioStage:has(#studioCutaway:not([hidden])) .studioViewport{min-height:190px}
+#studioCutaway{flex:none;height:clamp(145px,22vh,260px);border-top:1px solid var(--line);background:#101b25}
+#studioCutaway svg{width:100%;height:100%}
+#studioStage .legend{flex-wrap:wrap}
+#studioStage .legend .row{margin-left:auto;gap:.45rem}

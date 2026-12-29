@@ -12,10 +12,11 @@ W0 zakładał próbę Godota. W środowisku roboczym brakowało Godota i SDK, a 
 
 ## Pochodzenie modelu
 
-Z [Xenotriver/SpaceProgramManager w rewizji 04740505](https://github.com/Xenotriver/SpaceProgramManager/tree/04740505667893b1e7fb7e515b658d12b24b6974/Sim) pochodzi katalog Hardware bez VerticalFlight oraz Time/DeterministicRandom.cs. Kod źródłowy gry pozostaje bez zmian. Lokalna kopia ma dwie modyfikacje.
+Z [Xenotriver/SpaceProgramManager w rewizji 04740505](https://github.com/Xenotriver/SpaceProgramManager/tree/04740505667893b1e7fb7e515b658d12b24b6974/Sim) pochodzi katalog Hardware bez VerticalFlight oraz Time/DeterministicRandom.cs. Kod źródłowy gry pozostaje bez zmian. Lokalna kopia zawiera następujące zmiany.
 
 - EngineEvaluator wydziela ścieżkę EvaluatePrepared, aby w LAB dopuścić jawnie wybrane średnice powyżej granicy normalizacji. Zwykła ścieżka nadal normalizuje projekt.
 - EngineTestRun wydziela RunPrepared i SampleAt. Dzięki temu obserwację można uciąć w wybranym czasie, a wynik spoza zakresu gry przechodzi ten sam mechanizm losowania zdarzeń.
+- EngineDesign i NozzleMath obsługują opcjonalną krzywiznę dyszy dzwonowej z [edytora 3D](studio.md). Domyślna krzywizna 58% zachowuje wykładnik 1,75 z Sim, a pole `bellCurve` jest pomijane w JSON. Przy innej wartości wykładnik w konturze i siatce dyszy dzwonowej wynosi `1 + 0.75 × bellCurve / 0.58`. Kontur wpływa na sprawność rozbieżności strugi w symulacji gry.
 
 Wejścia trafiają do EngineDesign. Wartości przed normalizacją, po normalizacji i zastosowane należą do osobnych pól raportu. Wymiary są w mm, ciśnienia w barach, wysokość w km, masy w kg, czas w s, ciąg w N (wyświetlany w kN). Przypadki bez wyniku dostają diagnostykę. Granicę Sim można przekroczyć w LAB dla komory ciekłej powyżej 1200 mm i wylotu powyżej 3000 mm. Limit Workshop to 20 000 mm. Przy wartości współczynnika ciągu 0,05 i nominalnej krzywej silnika ciekłego aplikacja pokazuje MODEL_FLOOR. W2 nie rozszerza kalibracji modelu.
 

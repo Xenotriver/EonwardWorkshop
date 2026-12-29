@@ -1,3 +1,5 @@
+import {visualFor,switchArchitecture} from './studio-design.js'
+import {exhaustState} from './exhaust.js'
 import {mountStudio,studioPanels} from './studio.js'
 import {engine as sketch,plot} from './drawing.js'
 import {mountPhysics} from './physics.js'
@@ -45,7 +47,7 @@ const empty=t=>`<div class="placeholder">${t}</div>`
 const val=k=>$('#'+k).value, number=k=>Number(val(k))
 const main=$('#main'),modal=$('#modal'),saveLabel=$('#saveState')
 let catalog,folder,state,draft,report,version,dirty=false,section='engine',panel='shape',chart='thrustN',trial,lib='preset',compareKey,abort,timer,saveTimer,seq=0,flight,revisionKey,uiSize=100
-let studio=location.hash==='#studio',disposeStudio
+let studio=location.hash==='#studio',studioView
 const names={engine:'Silniki',test:'Hamownia',physics:'Fizyka A/B',payload:'Ładunki',rocket:'Rakiety',grid:'Budynki',factory:'Kolonia',graph:'Technologie',book:'Biblioteka',box:'Magazyn'}
 const arch={PressureFed:'Ciśnieniowy',TurbopumpOpenExhaust:'Turbopompowy',SolidMotor:'Stałopaliwowy'}
 const curves={flat:'Płaska',boost:'Wzmocniony start',taper:'Malejąca',spike:'Impuls'}
@@ -114,6 +116,7 @@ async function flush(){
  if(snapshot===JSON.stringify(draft)){dirty=false;saveLabel.textContent='Zapisano lokalnie'}
 }
 function change(){
+ if(draft.visual)draft.visual=visualFor(draft.design,draft.visual)
  dirty=true;saveLabel.textContent='Zapisywanie…';trial=null;clearTimeout(saveTimer)
  saveTimer=setTimeout(()=>flush().catch(error),380)
 }
@@ -129,7 +132,7 @@ function shell(){
  $('#settings').innerHTML=ic('settings')
 }
 function render(sourceId=''){
- disposeStudio?.();disposeStudio=null
+ studioView?.dispose();studioView=null
  clearInterval(flight)
  if(!dirty)saveLabel.textContent='Zapisano lokalnie'
  shell()
@@ -188,15 +191,19 @@ function curveKey(d){
  return Object.keys(catalog.curves).find(k=>JSON.stringify(catalog.curves[k])===JSON.stringify(d.thrustCurve))||'custom'
 }
 const trialInputs=()=>`<div class="grid2">${inp('seed','Ziarno',draft.seed,'number','min="0"')+inp('duration','Czas [s]',draft.duration,'number','min="0" step="any"')}</div>`
+function engineSubtitle(){
+ const d=draft.design
+ return `${draft.historical?'Specyfikacja':'Projekt'} · ${draft.year} &nbsp; / &nbsp; ${arch[d.architecture]} &nbsp; / &nbsp; ${esc([...catalog.liquids,...catalog.solids].find(x=>x.id===d.propellantId)?.label)}`
+}
 function designer(){
+ studioView?.dispose();studioView=null
  report=null
  const testPanel=`${header('test','Hamownia',`<select aria-label="Wielkość na wykresie" id="chart">${options({thrustN:'Ciąg · kN',chamberPressureBar:'Ciśnienie · bar',specificImpulseS:'Isp · s'},chart)}</select>`)}
  <div class="chartArea" id="chartArea"></div>
  <div class="chartBottom row between"><span id="testLabel" class="muted"></span>${btn('test','Uruchom próbę','play','primary')}</div>`
- const d=draft.design
  main.innerHTML=`<div class="toolbar engineToolbar">
  <div style="min-width:0"><div class="row"><h1 class="truncate">${esc(draft.name)}</h1>${btn('meta','','edit','ghost','','Nazwa, rok i dane historyczne')}</div>
- <div class="sub truncate">${draft.historical?'Specyfikacja':'Projekt'} · ${draft.year} &nbsp; / &nbsp; ${arch[d.architecture]} &nbsp; / &nbsp; ${esc([...catalog.liquids,...catalog.solids].find(x=>x.id===d.propellantId)?.label)}</div></div>
+ <div class="sub truncate" id="engineSubtitle">${engineSubtitle()}</div></div>
  ${tabs('engineView',{classic:'Przekrój 2D',studio:'Studio 3D'},studio?'studio':'classic')}
  <div class="row">${btn('new','Nowy','plus','ghost')+btn('page','Presety','grid','','book')+btn('release','Zapisz rewizję','save')+btn('produce','Produkuj','factory','primary')}</div></div>
  <div class="work">
@@ -214,8 +221,8 @@ function designer(){
  <aside class="panel col ${studio?'studioSide':''}">${header('graph','Osiągi','<span id="status"></span>')}
  <div id="results" class="scroll grow"></div>${studio?testPanel:''}</aside>
  </div>`
- if(studio)disposeStudio=mountStudio({root:main,draft,ic,toast,error,change:()=>{
-  change();clearInterval(flight);chartView()
+ if(studio)studioView=mountStudio({root:main,draft,catalog,ic,toast,error,change:()=>{
+  change();$('#engineSubtitle').innerHTML=engineSubtitle();update(70)
  }})
  else controls()
  $('[data-do=test]').disabled=true
@@ -224,13 +231,15 @@ function designer(){
 let calcTimer
 function update(delay=0){
  clearInterval(flight);clearTimeout(calcTimer);const current=++seq
+ studioView?.setTrial(null)
+ if($('#results'))$('[data-do=test]').disabled=true
  calcTimer=setTimeout(async()=>{
  try{
   const fresh=await api('evaluate',{spec:draft})
   if(current!==seq||!$('#results'))return
   report=fresh
   draw()
- }catch(e){if($('#results'))$('#results').innerHTML=note(esc(e.message),'bad')}
+ }catch(e){if(current===seq&&$('#results'))$('#results').innerHTML=note(esc(e.message),'bad')}
  },delay)
 }
 function diagnostics(r){
@@ -254,7 +263,8 @@ function diagnostics(r){
 const delta=(a,b)=>a==null||b==null?'—':(a>=b?'+':'')+num((a-b)*100/b,1)+'%'
 function draw(){
  const r=report,p=r.performance,d=draft.design,ref=draft.reference
- if(!studio)$('#diagram').innerHTML=engine(d,p)
+ if(studio)studioView.setPerformance(p)
+ else $('#diagram').innerHTML=engine(d,p)
  $('#status').innerHTML=chip(!r.valid?'Błąd':r.experimental?'LAB':r.notes.length?'Uwagi '+r.notes.length:'OK',!r.valid||r.notes.length?'warn':'ok')
  if(!studio)$('#viewStatus').innerHTML=`<span class="${!r.valid||r.experimental?'orange':'aqua'}"><i class="dot"></i>${r.experimental?'EKSTRAPOLACJA':r.valid?'SIM.HARDWARE':'BRAK WYNIKU'}</span>`
  $('#results').innerHTML=p?`<div class="hero"><span class="caps muted">Ciąg przy ${num(d.testAltitudeKm)} km</span><strong>${num(p.thrustN/1000)} <small>kN</small></strong></div>
@@ -472,8 +482,11 @@ async function runTrial(sweep){
  await flush()
  abort=new AbortController()
  try{
-  trial=await api(sweep?'sweep':'test',{spec:draft,sweep},true,abort.signal)
-  state.trials.push({...trial,name:trial.spec.name})
+  const snapshot=JSON.stringify(draft)
+  const completed=await api(sweep?'sweep':'test',{spec:draft,sweep},true,abort.signal)
+  state.trials.push({...completed,name:completed.spec.name})
+  if(snapshot!==JSON.stringify(draft))return
+  trial=completed
   if(section==='engine'&&report){
    const current=trial
    const start=performance.now()
@@ -482,8 +495,9 @@ async function runTrial(sweep){
     if(!$('#chartArea')||trial!==current){clearInterval(flight);return}
     const fraction=Math.min(1,(performance.now()-start)/2200)
     const result=trial.result
-    const destroyed=result.outcome==='Rud'&&result.eventTimeS<=fraction*result.samples.at(-1)?.timeS
-    if(!studio)$('#diagram').innerHTML=engine(draft.design,report.performance,fraction<1&&!destroyed)
+    const exhaust=exhaustState(result,fraction)
+    if(studio)studioView.setTrial(exhaust)
+    else $('#diagram').innerHTML=engine(draft.design,report.performance,exhaust?.power>0)
     chartView(fraction)
     if(fraction===1)clearInterval(flight)
    },55)
@@ -661,10 +675,7 @@ document.addEventListener('change',async e=>{
   if(el.dataset.param){el.value=draft.design[el.dataset.param];if(el.dataset.param==='throatDiameterMm')controls()}
   if(k.startsWith('d-')){
    if(k==='d-architecture'){
-    const saved=draft.design
-    draft.design=structuredClone(catalog.defaults[Object.keys(arch).indexOf(v)])
-    if(saved.architecture!=='SolidMotor'&&v!=='SolidMotor')draft.design={...saved,architecture:v}
-    draft.preset=null;draft.reference={source:'',conditions:'',origin:'estimate',thrustKn:null,seconds:null}
+    switchArchitecture(draft,v,catalog.defaults)
     toast('Zmieniono architekturę i wyczyszczono odniesienie do presetu')
    }else draft.design[k.slice(2)]=v
    change();designer()

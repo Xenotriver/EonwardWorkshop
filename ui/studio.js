@@ -1,5 +1,8 @@
 // Adapted from the Eonward Engine Studio editor. The kit owns geometry and export.
-import {build,glb,preset,presets,nozzles,limits,palette} from './engine-kit.js'
+import {engine as sketch} from './drawing.js'
+import {visualFor,applyVisual,studioRanges,switchArchitecture} from './studio-design.js'
+import {paintExhaust,previewState} from './exhaust.js'
+import {build,glb,preset,presets,nozzles,palette} from './engine-kit.js'
 
 const families=new Map()
 for(const item of presets)for(const family of [item.family,item.also].filter(Boolean)){
@@ -19,7 +22,6 @@ const code=n=>String(n).padStart(2,'0')
 const lengths=[0,1.3,1.65,2.95,2.75,2.2,1.1,.97,.76,1.5,1.64,1.25]
 const components=['Korpus','Krótka dysza','Długa dysza','Klatka nośna','Osprzęt','Przewody','Osłona termiczna','Napęd elektryczny','Napęd jądrowy']
 const byId=id=>presets.find(p=>p.id===id)
-const defaults=d=>preset(({PressureFed:'LRE-01',SolidMotor:'SRM-01',TurbopumpOpenExhaust:'LRE-03'})[d.architecture])
 
 async function readRecipe(file){
  if(file.size>2*1024*1024)throw Error('Plik modelu przekracza 2 MB.')
@@ -37,34 +39,69 @@ async function readRecipe(file){
  return build(recipe).p
 }
 
-export function mountStudio({root,draft,change,ic,toast,error}){
+export function mountStudio({root,draft,catalog,change,ic,toast,error}){
  const find=s=>root.querySelector(s)
  const sidebar=find('#studioControls')
  const stage=find('#studioStage')
- let state=draft.visual??defaults(draft.design)
+ let state=visualFor(draft.design,draft.visual)
  let family=byId(state.id).family,tab='nozzle',model
  const camera={yaw:.46,pitch:-.29,zoom:1}
  const canvas=find('canvas')
- let frame
- function request(){
-  if(!frame)frame=requestAnimationFrame(()=>{
-   frame=0
-   if(canvas.isConnected)draw(canvas,model,camera)
-  })
+ const preview=find('#studioPreview')
+ const cutaway=find('#studioCutaway'),toggle=find('#studioSection')
+ function drawCutaway(){
+  if(!cutaway.hidden)cutaway.innerHTML=sketch(draft.design,performanceData,
+   (showPreview&&performanceData)||trial?.power>0,catalog.taperRatio)
  }
+ toggle.onclick=()=>{
+  cutaway.hidden=!cutaway.hidden
+  toggle.setAttribute('aria-pressed',String(!cutaway.hidden))
+  drawCutaway()
+ }
+ let frame,scene,trial,performanceData,showPreview=false,last=0
+ function request(){
+  scene=null
+  schedule()
+ }
+ function schedule(){
+  if(!frame)frame=requestAnimationFrame(render)
+ }
+ function render(now){
+  frame=0
+  if(!canvas.isConnected)return
+  const playing=showPreview&&performanceData
+  if(playing)schedule()
+  const effect=playing?previewState(performanceData):trial
+  if(scene&&playing&&now-last<40)return
+  last=now
+  if(!scene||scene.firing!==!!effect)scene=draw(canvas,model,camera,!!effect)
+  if(scene&&effect)paintExhaust(scene,effect,now/1000)
+ }
+ function togglePreview(on){
+  showPreview=on
+  preview.setAttribute('aria-pressed',String(on))
+  drawCutaway()
+  schedule()
+ }
+ preview.onclick=()=>togglePreview(!showPreview)
  const observer=new ResizeObserver(request)
  observer.observe(canvas)
  function resetCamera(){
   Object.assign(camera,{yaw:.46,pitch:-.29,zoom:1})
   request()
  }
- function update(save=true){
-  model=build(state)
-  state=model.p
-  if(save){
-   draft.visual=structuredClone(state)
+ function update(key){
+  if(key){
+   if(key==='recipe'){
+    const architecture=state.id.startsWith('SRM-')?'SolidMotor':state.id==='LRE-01'?'PressureFed':
+     state.id.startsWith('LRE-')?'TurbopumpOpenExhaust':draft.design.architecture
+    switchArchitecture(draft,architecture,catalog.defaults)
+   }
+   state=applyVisual(draft,state,key,catalog.limits)
    change()
   }
+  model=build(state)
+  state=model.p
   const item=byId(state.id)
   find('#studioCode').textContent=state.id+'  /  NZ-'+code(state.nozzle)
   find('#studioName').textContent=item.name+(item.code?' · '+item.code:'')
@@ -82,6 +119,9 @@ export function mountStudio({root,draft,change,ic,toast,error}){
  }
  function controls(){
   sidebar.replaceChildren()
+  const d=draft.design,solid=d.architecture==='SolidMotor'
+  const ranges=studioRanges(draft,state,catalog.limits)
+  const refresh=[]
   function label(title){
    const el=document.createElement('label')
    el.textContent=title
@@ -93,28 +133,44 @@ export function mountStudio({root,draft,change,ic,toast,error}){
    el.id='studio-'+key
    for(const [value,name] of items)el.add(new Option(name,value))
    el.value=selected
-   el.onchange=()=>{apply(el.value);update();controls();find('#'+el.id)?.focus({preventScroll:true})}
+   el.onchange=()=>{apply(el.value);update(['preset','family'].includes(key)?'recipe':key);controls();find('#'+el.id)?.focus({preventScroll:true})}
    label(title).append(el)
   }
   function pick(id){state=preset(id);camera.zoom=1}
   function choice(key,title){
-   select(key,title,choices[key].entries(),state[key],value=>state[key]=+value)
+   select(key,title,choices[key].entries(),state[key],value=>{
+    state[key]=+value
+    if(key==='layout'&&state.layout>=3)state.count=Math.min(state.count,4)
+   })
   }
   function range(key,title){
    const l=label(title),el=document.createElement('input'),o=document.createElement('output')
-   const [min,max]=limits[key]
-   el.type='range';el.id='studio-'+key;el.min=min;el.max=max;el.step=key==='count'?1:.01;el.value=state[key]
+   el.type='range';el.id='studio-'+key
    el.setAttribute('aria-label',title)
    const display=()=>{
-    el.style.setProperty('--pct',100*(el.value-min)/(max-min)+'%')
-    o.textContent=key==='count'?el.value:['throat','curve','scale','extension'].includes(key)?
-     Math.round(el.value*100)+'%':Number(el.value).toFixed(2).replace('.',',')+' m'
+    const [min,max]=ranges[key]
+    el.min=min;el.max=max;el.step=key==='count'?1:['curve','extension','scale'].includes(key)?.01:'any'
+    el.value=state[key]
+    el.style.setProperty('--pct',100*(el.value-min)/(max-min||1)+'%')
+    const mm={diameter:solid?d.grainOuterDiameterMm:d.chamberDiameterMm,
+     height:state.height*state.scale*1000*(state.compact?.72:1),length:d.nozzleLengthMm,
+     exit:d.exitDiameterMm,throat:d.throatDiameterMm}[key]
+    o.textContent=mm!=null?mm.toLocaleString('pl-PL',{maximumFractionDigits:2})+' mm':
+     key==='count'?el.value:Math.round(el.value*100)+'%'
+    el.setAttribute('aria-valuetext',o.textContent)
    }
-   el.oninput=()=>{state[key]=+el.value;display();update()}
+   el.oninput=()=>{
+    state[key]=+el.value
+    update(key)
+    Object.assign(ranges,studioRanges(draft,state,catalog.limits))
+    refresh.forEach(fn=>fn())
+   }
+   refresh.push(display)
    display();l.append(o,el)
   }
   select('family','Rodzina modelu',Object.entries(labels),family,v=>{family=v;pick(families.get(v)[0].id)})
   select('preset','Model 3D',families.get(family).map(p=>[p.id,p.id+' · '+p.name]),state.id,pick)
+  select('fuel','Paliwo', (solid?catalog.solids:catalog.liquids).map(f=>[f.id,f.label]),d.propellantId,v=>d.propellantId=v)
   const tabs=document.createElement('div')
   tabs.className='seg'
   for(const [key,title] of Object.entries({nozzle:'Dysza',chamber:'Komora',assembly:'Montaż'})){
@@ -128,25 +184,25 @@ export function mountStudio({root,draft,change,ic,toast,error}){
   if(tab==='nozzle'){
    select('nozzle','Profil dyszy',nozzles.map((t,i)=>[i+1,'NZ-'+code(i+1)+' · '+t]),n,v=>{state.nozzle=+v;state.length=lengths[v]})
    range('exit','Szerokość wylotu');range('length','Długość')
-   if([1,2,3,4,5,9,11].includes(n))range('throat','Szerokość gardzieli')
+   range('throat','Średnica gardzieli')
    if([2,3,4,5,9].includes(n))range('curve','Krzywizna')
    if(n===4)range('extension','Wysunięcie')
   }else if(tab==='chamber'){
-   choice('shape','Kształt komory');range('diameter','Średnica');range('height','Wysokość')
+   choice('shape','Kształt komory');range('diameter',solid?'Średnica ziarna':'Średnica komory');range('height',solid?'Długość ziarna':'Długość komory')
    choice('propellant','Oznaczenia paliwa')
   }else{
-   choice('layout','Układ')
+   if(!solid)choice('layout','Układ')
    if(state.layout>=3)range('count','Liczba komór')
    choice('housing','Osprzęt');choice('mount','Mocowanie')
    const l=label('Wariant skrócony'),el=document.createElement('input')
    el.type='checkbox';el.id='studio-compact';el.checked=state.compact
-   el.onchange=()=>{state.compact=el.checked;update()}
+   el.onchange=()=>{state.compact=el.checked;update('compact');controls()}
    l.append(el)
    range('scale','Skala modelu')
   }
  }
  function replace(recipe){
-  state=recipe;family=byId(state.id).family;resetCamera();update();controls()
+  state=recipe;family=byId(state.id).family;resetCamera();update('recipe');controls()
  }
  function save(data,name){
   const link=document.createElement('a')
@@ -154,10 +210,10 @@ export function mountStudio({root,draft,change,ic,toast,error}){
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
  }
  find('#studioReset').onclick=()=>replace(preset(state.id))
- find('#studioAssign').onclick=()=>update()
+ find('#studioAssign').onclick=()=>update('assign')
  find('#studioDetach').onclick=()=>{
-  delete draft.visual;change();state=defaults(draft.design);family=byId(state.id).family
-  update(false);controls();toast('Odłączono model od szkicu')
+  delete draft.visual;change();state=visualFor(draft.design);family=byId(state.id).family
+  update();controls();toast('Odłączono model od szkicu')
  }
  find('#studioSave').onclick=()=>save(JSON.stringify(state,null,2),state.id+'.json')
  find('#studioGlb').onclick=()=>save(glb(model),state.id+'.glb')
@@ -192,12 +248,23 @@ export function mountStudio({root,draft,change,ic,toast,error}){
  find('#studioIn').onclick=()=>zoom(1.2)
  find('#studioOut').onclick=()=>zoom(1/1.2)
  find('#studioExpand').onclick=()=>stage.classList.toggle('expanded')
- update(false);controls()
- return ()=>{observer.disconnect();cancelAnimationFrame(frame)}
+ update();controls()
+ return {
+  dispose(){observer.disconnect();cancelAnimationFrame(frame)},
+  setPerformance(p){performanceData=p;preview.disabled=!p;drawCutaway();schedule()},
+  setTrial(effect){
+   const changed=(trial?.power>0)!==(effect?.power>0)
+   trial=effect
+   preview.disabled=!!trial||!performanceData
+   if(changed)drawCutaway()
+   if(effect&&showPreview)togglePreview(false)
+   schedule()
+  }
+ }
 }
 
 // Software rasterizer from Editor.html, also runs on machines without WebGL.
-function draw(canvas,model,{pitch,yaw,zoom}){
+function draw(canvas,model,{pitch,yaw,zoom},firing){
  const {min,max,sin,cos}=Math
  const ctx=canvas.getContext('2d')
  const ratio=min(2,Math.sqrt(1500000/max(1,canvas.clientWidth*canvas.clientHeight)))
@@ -219,6 +286,10 @@ function draw(canvas,model,{pitch,yaw,zoom}){
    tris.push([...pts,0xff000000|b1<<16|g<<8|r])
   }
  }
+ const outlets=model.markers.filter(m=>m.name.startsWith('Exit_')).map(m=>rotate(m.origin))
+ const radius=model.p.exit/2
+ const length=min(radius*6,max(radius*2,(y1-y0)*.95))
+ if(firing)y1=max(y1,...outlets.map(([,y])=>y+length*cp+radius*Math.abs(sp)))
  const scale=zoom*min(w*.85/(x1-x0),(h*.87)/(y1-y0)),dx=w/2-(x0+x1)*scale/2,dy=h/2-(y0+y1)*scale/2
  for(let [a,b,c,color] of tris){
   for(let v of [a,b,c]){v[0]=dx+scale*v[0];v[1]=dy+scale*v[1]}
@@ -233,16 +304,18 @@ function draw(canvas,model,{pitch,yaw,zoom}){
   }
  }
  ctx.putImageData(im,0,0)
+ return {ctx,im,depth,firing,scale,cp,sp,radius:radius*scale,length:length*scale,
+  outlets:outlets.map(([x,y,z])=>[dx+x*scale,dy+y*scale,z*scale]).sort((a,b)=>a[2]-b[2])}
 }
 
 export const studioPanels=(ic,header)=>`
  <aside class="panel col">
-  ${header('settings','Wygląd silnika',`<button id="studioReset" class="ghost" title="Przywróć ustawienia modelu" aria-label="Przywróć ustawienia modelu">${ic('refresh')}</button>`)}
+  ${header('settings','Parametry silnika',`<button id="studioReset" class="ghost" title="Przywróć ustawienia modelu" aria-label="Przywróć ustawienia modelu">${ic('refresh')}</button>`)}
   <div class="scroll grow">
    <div id="studioControls"></div>
    <details class="parts"><summary>Komponenty GLB · 9</summary><div id="studioParts"></div></details>
   </div>
-  <div class="studioNote">Zmiany wyglądu zapisują się w szkicu. Osiągi zależą od parametrów w widoku 2D.</div>
+  <div class="studioNote">Wymiary i paliwo są wspólne z przekrojem 2D. Sim przybliża dysze NZ-02–11 profilem dzwonowym. Osłony i oznaczenia zmieniają wygląd.</div>
  </aside>
  <section class="panel col" id="studioStage">
   <div class="studioTop row between">
@@ -261,7 +334,11 @@ export const studioPanels=(ic,header)=>`
     <button aria-label="Powiększ" id="studioIn">+</button>
    </div>
   </div>
-  <div class="legend"><span>Przeciągnij, aby obrócić · Kółko myszy zmienia zoom</span><span>3D / m</span></div>
+  <div id="studioCutaway" hidden></div>
+  <div class="legend"><span>Przeciągnij, aby obrócić</span>
+   <div class="row"><button id="studioSection" aria-pressed="false" aria-controls="studioCutaway">Przekrój 2D</button>
+    <button id="studioPreview" aria-pressed="false" disabled>Podgląd strugi</button></div>
+  </div>
   <div class="studioFiles row wrap">
    <input type="file" id="studioFile" accept=".json,.glb" hidden>
    <button id="studioLoad" title="Wczytaj model z JSON lub GLB Engine Studio">${ic('down')}Wczytaj</button>

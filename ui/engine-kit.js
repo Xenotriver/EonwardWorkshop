@@ -22,7 +22,7 @@ group('Bimodal nuclear','BIM','Bimodal nuclear propulsion',[4],'bimodal')
 group('Fusion','FUS','Direct Fusion Drive:DFD|Inertial Confinement Fusion:ICF|Magnetic Confinement Fusion:MCF|Magneto-Inertial Fusion:MIF|Z-Pinch Fusion|Pulsed Fusion Propulsion|Fusion Electric Propulsion|Fusion Thermal Propulsion',[11,8,11,6,11,5,11,3],'fusion')
 group('Exotic and interstellar','EX','Antimatter Thermal Rocket::Hypothetical|Antimatter Plasma Rocket::Hypothetical|Antimatter-Catalyzed Fusion::Hypothetical|Photon Rocket::Theoretical|Black Hole Starship::Speculative|Bussard Ramjet::Hypothetical|Laser Thermal Propulsion::Experimental|Microwave Thermal Propulsion::Experimental',[3,11,6,10,11,6,9,7],'exotic')
 export const options={propellant:['Monopropellant','Bipropellant','Tripropellant','Multimode'],shape:['Barrel','Tapered','Rounded','Faceted'],layout:['Single chamber','Dual chamber','Quad chamber','Multi-chamber','Engine cluster','Integrated engine module'],housing:['Exposed machinery','Shrouded machinery','Boattail'],mount:['Inline','Radial']}
-export const limits={diameter:[.25,4],height:[.35,6],exit:[.3,6],length:[.22,7],throat:[.1,.9],curve:[0,1],extension:[0,1],count:[3,12],scale:[.1,5]}
+export const limits={diameter:[.008,200],height:[1e-10,280],exit:[.001,200],length:[.004,82],throat:[.00025,.99999],curve:[0,1],extension:[0,1],count:[3,12],scale:[.1,5]}
 export function preset(key){
  const p=presets.find(p=>p.id===key)
  if(!p)throw Error('Unknown preset')
@@ -74,7 +74,7 @@ export function build(input,only=false){
  if(n<=5||n===9){
   const radius=t=>{
    const u=n===5?(t<=.5?t*2:t*2-1):t
-   const arc=u+p.curve*u*(1-u)
+   const arc=1-(1-u)**(1+.75*p.curve/.58)
    return r+(E-r)*(n===1?t:n===5?(t<=.5?.47*arc:.47+.53*arc):arc)
   }
   let profile=[0,.09,.22,.38,.5,.61,.76,.9,1].map(t=>[t,radius(t)])
